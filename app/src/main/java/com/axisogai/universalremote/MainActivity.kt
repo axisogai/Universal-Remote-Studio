@@ -79,6 +79,8 @@ class MainActivity : ComponentActivity() {
             var androidTvResult by remember { mutableStateOf<String?>(null) }
             var androidTvPinDialog by remember { mutableStateOf(false) }
             var androidTvPin by remember { mutableStateOf("") }
+            var pendingForgetAndroidTv by remember { mutableStateOf<AndroidTvRemoteTarget?>(null) }
+            var androidTvIdentityRevision by remember { mutableStateOf(0) }
 
 
             fun sendAndroidTvKey(key: AndroidTvRemoteKey) {
@@ -453,7 +455,9 @@ class MainActivity : ComponentActivity() {
 
                                             val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
                                             if (androidTvTarget != null) {
-                                                val paired = androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
+                                                val paired = remember(androidTvIdentityRevision, androidTvTarget) {
+                                                    androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
+                                                }
                                                 Button(
                                                     onClick = { pendingAndroidTv = device },
                                                     enabled = !androidTvBusy && !androidTvKeyBusy
@@ -465,6 +469,12 @@ class MainActivity : ComponentActivity() {
                                                             else -> "Parear Android TV / Google TV"
                                                         }
                                                     )
+                                                }
+                                                if (paired) {
+                                                    TextButton(
+                                                        onClick = { pendingForgetAndroidTv = androidTvTarget },
+                                                        enabled = !androidTvBusy && !androidTvKeyBusy
+                                                    ) { Text("Esquecer pareamento") }
                                                 }
                                             }
 
@@ -620,6 +630,61 @@ class MainActivity : ComponentActivity() {
                                 pendingAndroidTvTarget = null
                                 androidTvPinDialog = false
                             }
+                        ) { Text("Cancelar") }
+                    }
+                )
+            }
+
+            pendingForgetAndroidTv?.let { target ->
+                AlertDialog(
+                    onDismissRequest = { if (!androidTvBusy) pendingForgetAndroidTv = null },
+                    title = { Text("Esquecer pareamento Android TV?") },
+                    text = {
+                        Text(
+                            "A identidade criptográfica deste celular e a impressão digital confiável da TV em ${target.host} serão apagadas. A conexão ou o pareamento pendente deste aparelho será encerrado. Para usar novamente, será necessário parear e confirmar o código exibido na TV."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !androidTvBusy && !androidTvKeyBusy,
+                            onClick = {
+                                val selected = target
+                                pendingForgetAndroidTv = null
+                                androidTvBusy = true
+                                lifecycleScope.launch {
+                                    val result = runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            if (connectedAndroidTvHost == selected.host) {
+                                                activeAndroidTvConnection?.close()
+                                                activeAndroidTvConnection = null
+                                                connectedAndroidTvHost = null
+                                            }
+                                            if (pendingAndroidTvTarget?.host == selected.host) {
+                                                pendingAndroidTvPairing?.close()
+                                                pendingAndroidTvPairing = null
+                                                pendingAndroidTvTarget = null
+                                            }
+                                            androidTvIdentityStore.forget(selected)
+                                        }
+                                    }
+                                    result.fold(
+                                        onSuccess = {
+                                            androidTvIdentityRevision++
+                                            androidTvResult = "Pareamento e identidade local de ${selected.host} apagados. Será necessário parear novamente."
+                                        },
+                                        onFailure = { error ->
+                                            androidTvResult = "Não foi possível esquecer o pareamento: ${error.message ?: "erro interno"}."
+                                        }
+                                    )
+                                    androidTvBusy = false
+                                }
+                            }
+                        ) { Text("Esquecer") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { pendingForgetAndroidTv = null },
+                            enabled = !androidTvBusy
                         ) { Text("Cancelar") }
                     }
                 )

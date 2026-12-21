@@ -53,10 +53,10 @@ object CapabilityRegistry {
                 )
             "_androidtvremote2._tcp" in signature ->
                 DeviceCapabilitySummary(
-                    CapabilityStage.PAIRING_REQUIRED,
-                    listOf("Descoberta do serviço Android TV Remote"),
-                    listOf("Pareamento criptográfico Remote v2 e autorização no dispositivo", "Serviço remoto anunciado na porta TCP 6466; pareamento usa TCP 6467"),
-                    listOf("Cliente TLS/protobuf de pareamento e envio de teclas ainda não implementados", "Marca e modelo não confirmados; a descoberta não confirma compatibilidade")
+                    CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,
+                    listOf("Pareamento Android TV Remote v2 com código exibido na TV", "Sessão remota TLS com validação da impressão digital do certificado", "Controle por teclas predefinidas: direcional, OK, voltar, início, menu, mídia e volume quando anunciado"),
+                    listOf("Pareamento explícito e confirmação do código temporário na TV", "Dispositivo acessível na rede local; sessão remota TCP 6466 e pareamento TCP 6467"),
+                    listOf("Fluxo integrado, mas ainda não validado em Android TV/Google TV físico", "Somente recursos anunciados pela TV são negociados; voz e entrada de texto não estão implementadas", "Marca e modelo não confirmados apenas pela descoberta do serviço")
                 )
             "_airplay._tcp" in signature || "_raop._tcp" in signature ->
                 DeviceCapabilitySummary(

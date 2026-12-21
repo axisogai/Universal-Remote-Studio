@@ -23,10 +23,12 @@ class CapabilityRegistryTest {
     }
 
     @Test
-    fun androidTvRequiresPairingBeforeAnyRemoteCommands() {
+    fun androidTvRemoteIsImplementedButStillRequiresPhysicalValidation() {
         val device = DiscoveredDevice("t", "TV", "mDNS • _androidtvremote2._tcp.", "192.168.1.12")
         val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
-        assertEquals(CapabilityStage.PAIRING_REQUIRED, summary.stage)
-        assertTrue(summary.requirements.any { it.contains("Pareamento criptográfico") })
+        assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
+        assertTrue(summary.availableNow.any { it.contains("Pareamento Android TV Remote v2") })
+        assertTrue(summary.requirements.any { it.contains("Pareamento explícito") })
+        assertTrue(summary.limitations.any { it.contains("não validado") })
     }
 }

@@ -38,7 +38,7 @@ Fontes oficiais:
 - Roku: consulta somente leitura e envio de teclas ECP predefinidas integrados; validação em aparelho físico ainda pendente.
 - Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão e controle com teclas restritas integrados; validação física ainda pendente.
 - Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
-- Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
+- Android TV/Google TV: descoberta, pareamento Remote v2 com PIN temporário, identidade RSA no Android Keystore, pinning do certificado da TV e sessão TLS com comandos predefinidos integrados; validação física ainda pendente.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
 
 ## Google Cast
@@ -54,8 +54,11 @@ Fontes oficiais:
 - A presença do serviço `_androidtvremote2._tcp.` indica um endpoint do ecossistema Android TV Remote.
 - O serviço mDNS `_androidtvremote2._tcp.` é resolvido e o app conserva o endereço e a porta anunciada (esperada TCP 6466 para a sessão Remote v2).
 - O protocolo Remote v2 usa uma conexão TLS de pareamento na porta TCP 6467, com código temporário mostrado na TV, seguida de uma sessão TLS separada para comandos na porta TCP 6466. As mensagens são protobuf com prefixo varint de comprimento.
-- O app ainda não implementa o handshake TLS/protobuf nem envia comandos Android TV. Nesta etapa, apenas preserva e valida o endpoint descoberto; não tenta conectar às portas, não solicita código e não envia teclas.
-- O futuro pareamento deve gerar e persistir identidade/certificado do cliente de forma protegida, validar o código digitado pelo usuário e guardar a confiança por dispositivo. Nunca aceitar certificados ou códigos silenciosamente.
+- O app implementa o pareamento TLS/protobuf: gera uma identidade RSA por TV no Android Keystore, recebe o código temporário de seis caracteres exibido na televisão e valida o segredo antes de armazenar a impressão digital SHA-256 do certificado da TV.
+- Após o pareamento, abre uma sessão TLS separada na porta 6466 e valida o certificado pelo fingerprint previamente aprovado. A UI pede confirmação antes de iniciar o pareamento ou conectar e não envia teclas durante a etapa de pareamento.
+- O controle usa uma enumeração fechada de teclas: direcional, OK, voltar, início, menu, mídia e volume quando a TV anuncia esse recurso. Não há entrada de texto nem controle por voz.
+- A interface oferece “Esquecer pareamento”, com confirmação explícita; a ação encerra sessão/pareamento pendente e remove a identidade local e o fingerprint. Para voltar a controlar, é necessário parear novamente.
+- O fluxo está integrado, mas ainda não foi validado em Android TV/Google TV físico. Marca e modelo permanecem desconhecidos até que metadados confiáveis os confirmem.
 - Marca e modelo da TV permanecem desconhecidos até que metadados confiáveis os confirmem.
 
 ## Rede local no Android
