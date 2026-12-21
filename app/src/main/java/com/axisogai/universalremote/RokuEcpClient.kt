@@ -82,6 +82,7 @@ class RokuEcpClient {
     private fun parseXmlFields(xml: String): Map<String, String> {
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
+        parser.setFeature(XmlPullParser.FEATURE_EXTERNAL_ENTITIES, false)
         parser.setInput(xml.reader())
         val result = linkedMapOf<String, String>()
         var event = parser.eventType
