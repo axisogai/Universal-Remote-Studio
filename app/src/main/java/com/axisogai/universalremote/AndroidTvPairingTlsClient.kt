@@ -157,7 +157,9 @@ internal class AndroidTvPairingTlsClient(
                 secret = generatedSecret
                 send(PoloPairingCodec.secret(generatedSecret))
                 val acknowledgement = expect(PoloPairingCodec.Body.SecretAck::class.java)
-                require(java.security.MessageDigest.isEqual(generatedSecret, acknowledgement.secret)) {
+                require(acknowledgement.secret.isEmpty() ||
+                    java.security.MessageDigest.isEqual(generatedSecret, acknowledgement.secret)
+                ) {
                     "TV secret acknowledgement does not match the generated secret"
                 }
                 identityStore.storeServerCertificateAfterSuccessfulPairing(

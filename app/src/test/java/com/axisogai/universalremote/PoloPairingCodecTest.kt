@@ -39,6 +39,17 @@ class PoloPairingCodecTest {
         assertArrayEquals(secret, (decoded.body as PoloPairingCodec.Body.SecretAck).secret)
     }
 
+
+    @Test fun acceptsSecretAckWithoutEchoForCompatibleImplementations() {
+        val response = byteArrayOf(
+            0x08,0x02,0x10,0xc8.toByte(),0x01,
+            0xca.toByte(),0x02,0x00
+        )
+        val decoded = PoloPairingCodec.decode(response)
+        assertEquals(200, decoded.status)
+        assertArrayEquals(ByteArray(0), (decoded.body as PoloPairingCodec.Body.SecretAck).secret)
+    }
+
     @Test fun rejectsWrongVersionMissingStatusAndInvalidSecret() {
         assertThrows(IllegalArgumentException::class.java) {
             PoloPairingCodec.decode(byteArrayOf(0x08,0x01,0x10,0xc8.toByte(),0x01))
