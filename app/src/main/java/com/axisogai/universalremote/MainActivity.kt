@@ -66,7 +66,7 @@ class MainActivity : ComponentActivity() {
                             if (scanning) CircularProgressIndicator()
                             else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.padding(4.dp))
-                            Text(if (scanning) "Procurando..." else "Procurar dispositivos")
+                            Text(if (scanning) "Parar busca" else "Procurar dispositivos")
                         }
                         if (devices.isEmpty()) {
                             Surface(
@@ -116,7 +116,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        if (::discovery.isInitialized) discovery.stopDiscovery()
+        if (::discovery.isInitialized) discovery.close()
         super.onDestroy()
     }
 }
