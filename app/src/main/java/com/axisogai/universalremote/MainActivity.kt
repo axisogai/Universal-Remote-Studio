@@ -81,6 +81,7 @@ class MainActivity : ComponentActivity() {
             var androidTvPin by remember { mutableStateOf("") }
             var pendingForgetAndroidTv by remember { mutableStateOf<AndroidTvRemoteTarget?>(null) }
             var androidTvIdentityRevision by remember { mutableStateOf(0) }
+            var androidTvActiveFeatures by remember { mutableStateOf(0L) }
 
 
             fun sendAndroidTvKey(key: AndroidTvRemoteKey) {
@@ -89,6 +90,7 @@ class MainActivity : ComponentActivity() {
                     connection?.close()
                     activeAndroidTvConnection = null
                     connectedAndroidTvHost = null
+                    androidTvActiveFeatures = 0L
                     androidTvResult = "A conexão Android TV foi encerrada. Conecte novamente."
                     return
                 }
@@ -105,6 +107,7 @@ class MainActivity : ComponentActivity() {
                             if (activeAndroidTvConnection === connection) {
                                 activeAndroidTvConnection = null
                                 connectedAndroidTvHost = null
+                                androidTvActiveFeatures = 0L
                             }
                             androidTvResult = "Falha no controle Android TV: ${error.message ?: "erro de comunicação"}."
                         }
@@ -123,6 +126,7 @@ class MainActivity : ComponentActivity() {
                     activeAndroidTvConnection?.close()
                     activeAndroidTvConnection = null
                     connectedAndroidTvHost = null
+                    androidTvActiveFeatures = 0L
                     androidTvResult = "Conexão com ${device.name} encerrada."
                     return
                 }
@@ -142,6 +146,7 @@ class MainActivity : ComponentActivity() {
                                 activeAndroidTvConnection?.close()
                                 activeAndroidTvConnection = connection
                                 connectedAndroidTvHost = target.host
+                                androidTvActiveFeatures = connection.activeFeatures
                                 androidTvResult = "Conectado com segurança a ${device.name}."
                             },
                             onFailure = { error ->
@@ -341,15 +346,22 @@ class MainActivity : ComponentActivity() {
                                         Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.PLAY_PAUSE) }, enabled = !androidTvKeyBusy) { Text("⏯") }
                                         Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.FAST_FORWARD) }, enabled = !androidTvKeyBusy) { Text("⏩") }
                                     }
-                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_DOWN) }, enabled = !androidTvKeyBusy) { Text("Vol −") }
-                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.MUTE) }, enabled = !androidTvKeyBusy) { Text("Mudo") }
-                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_UP) }, enabled = !androidTvKeyBusy) { Text("Vol +") }
+                                    if ((androidTvActiveFeatures and AndroidTvRemoteMessageCodec.FEATURE_VOLUME) != 0L) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_DOWN) }, enabled = !androidTvKeyBusy) { Text("Vol −") }
+                                            Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.MUTE) }, enabled = !androidTvKeyBusy) { Text("Mudo") }
+                                            Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_UP) }, enabled = !androidTvKeyBusy) { Text("Vol +") }
+                                        }
                                     }
+                                    if ((androidTvActiveFeatures and AndroidTvRemoteMessageCodec.FEATURE_POWER) != 0L) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.POWER) }, enabled = !androidTvKeyBusy) { Text("Ligar / desligar") }
+                                    }
+                                    Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.INFO) }, enabled = !androidTvKeyBusy) { Text("Informações") }
                                     Button(onClick = {
                                         activeAndroidTvConnection?.close()
                                         activeAndroidTvConnection = null
                                         connectedAndroidTvHost = null
+                                        androidTvActiveFeatures = 0L
                                         androidTvResult = "Conexão Android TV encerrada."
                                     }, enabled = !androidTvBusy && !androidTvKeyBusy) { Text("Desconectar Android TV") }
                                 }
@@ -603,6 +615,7 @@ class MainActivity : ComponentActivity() {
                                                 activeAndroidTvConnection?.close()
                                                 activeAndroidTvConnection = connected
                                                 connectedAndroidTvHost = target.host
+                                                androidTvActiveFeatures = connected.activeFeatures
                                                 androidTvResult = "Pareamento concluído e conexão segura estabelecida com ${target.host}."
                                             },
                                             onFailure = { error ->
@@ -658,6 +671,7 @@ class MainActivity : ComponentActivity() {
                                                 activeAndroidTvConnection?.close()
                                                 activeAndroidTvConnection = null
                                                 connectedAndroidTvHost = null
+                                                androidTvActiveFeatures = 0L
                                             }
                                             if (pendingAndroidTvTarget?.host == selected.host) {
                                                 pendingAndroidTvPairing?.close()

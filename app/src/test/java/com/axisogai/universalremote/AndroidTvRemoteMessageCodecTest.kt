@@ -62,7 +62,7 @@ class AndroidTvRemoteMessageCodecTest {
         )
     }
 
-    @Test fun configureResponseAdvertisesOnlySupportedFeatures() {
+    @Test fun configureResponseAdvertisesOnlyImplementedFeatures() {
         val encoded = AndroidTvRemoteMessageCodec.configureResponse(
             AndroidTvRemoteMessageCodec.CLIENT_FEATURES
         )
@@ -70,6 +70,9 @@ class AndroidTvRemoteMessageCodecTest {
         assertEquals(
             AndroidTvRemoteMessageCodec.Incoming.Configure(AndroidTvRemoteMessageCodec.CLIENT_FEATURES),
             AndroidTvRemoteMessageCodec.decode(encoded)
+        )
+        assertTrue(
+            (AndroidTvRemoteMessageCodec.CLIENT_FEATURES and AndroidTvRemoteMessageCodec.FEATURE_APP_LINK) == 0L
         )
     }
 

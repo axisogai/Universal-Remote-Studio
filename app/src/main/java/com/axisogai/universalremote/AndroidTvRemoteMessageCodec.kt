@@ -19,7 +19,7 @@ internal object AndroidTvRemoteMessageCodec {
     const val FEATURE_POWER = 32L
     const val FEATURE_VOLUME = 64L
     const val FEATURE_APP_LINK = 512L
-    const val CLIENT_FEATURES = FEATURE_PING or FEATURE_KEY or FEATURE_POWER or FEATURE_VOLUME or FEATURE_APP_LINK
+    const val CLIENT_FEATURES = FEATURE_PING or FEATURE_KEY or FEATURE_POWER or FEATURE_VOLUME
 
     sealed interface Incoming {
         data class Configure(val features: Long) : Incoming

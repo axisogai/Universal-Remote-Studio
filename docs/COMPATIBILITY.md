@@ -67,3 +67,10 @@ Fontes oficiais:
 - A descoberta mDNS exige lock multicast manual em Android 12 e anteriores e em Android 13 sem T extension 7; versões mais novas gerenciam a recepção em primeiro plano.
 
 Fonte oficial: https://developer.android.com/reference/android/net/nsd/NsdManager
+
+
+### Negociação de recursos Android TV Remote
+
+- A sessão responde à configuração remota usando apenas recursos implementados pelo cliente: keepalive, injeção de teclas, energia e volume. App Link não é anunciado porque o fluxo ainda não está implementado.
+- O painel mostra volume/mudo somente quando a TV anuncia o recurso de volume e mostra ligar/desligar somente quando a TV anuncia suporte à tecla de energia. A camada de transporte também valida essas flags antes de aceitar cada comando.
+- A tecla de informações é enviada como tecla comum, dentro do recurso KEY. Os recursos negociados são lidos da resposta da TV e não inferidos pelo modelo comercial.
