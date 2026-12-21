@@ -80,9 +80,13 @@ class RokuEcpClient {
     }
 
     private fun parseXmlFields(xml: String): Map<String, String> {
+        // Android's XmlPullParser does not expose FEATURE_EXTERNAL_ENTITIES.
+        // Reject DTD/entity declarations before parsing and disable docdecl processing.
+        require(!DTD_OR_ENTITY_DECLARATION.containsMatchIn(xml)) {
+            "A resposta XML contém declarações DTD/entidade não permitidas."
+        }
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_DOCDECL, false)
-        parser.setFeature(XmlPullParser.FEATURE_EXTERNAL_ENTITIES, false)
         parser.setInput(xml.reader())
         val result = linkedMapOf<String, String>()
         var event = parser.eventType
@@ -107,5 +111,7 @@ class RokuEcpClient {
         private const val CONNECT_TIMEOUT_MS = 2_000
         private const val READ_TIMEOUT_MS = 2_000
         private const val MAX_RESPONSE_BYTES = 32 * 1024
+        private val DTD_OR_ENTITY_DECLARATION =
+            Regex("<!\\s*(DOCTYPE|ENTITY)\\b", RegexOption.IGNORE_CASE)
     }
 }
