@@ -1,0 +1,44 @@
+package com.axisogai.universalremote
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class DeviceClassifierTest {
+    @Test
+    fun identifiesGoogleCastAsStreamingWithoutClaimingModel() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("1", "Living Room", "mDNS • _googlecast._tcp.", "192.168.1.2")
+        )
+        assertEquals(DeviceCategory.STREAMING, result.category)
+        assertEquals("Google Cast", result.ecosystem)
+        assertEquals("Não verificada", result.compatibility)
+    }
+
+    @Test
+    fun identifiesAndroidTvPlatformButNotManufacturer() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("2", "TV sala", "mDNS • _androidtvremote2._tcp.", "192.168.1.3")
+        )
+        assertEquals(DeviceCategory.TELEVISION, result.category)
+        assertEquals("Android TV / Google TV", result.ecosystem)
+    }
+
+    @Test
+    fun identifiesRokuFromItsSpecificUpnpDeviceType() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("3", "Player", "SSDP • urn:roku-com:device:player:1", "192.168.1.4")
+        )
+        assertEquals(DeviceCategory.STREAMING, result.category)
+        assertEquals("Roku", result.ecosystem)
+    }
+
+    @Test
+    fun unknownServiceDoesNotGuessBrandOrCategory() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("4", "Unknown", "SSDP • ssdp:all", "192.168.1.5")
+        )
+        assertEquals(DeviceCategory.UNKNOWN, result.category)
+        assertNull(result.ecosystem)
+    }
+}
