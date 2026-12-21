@@ -46,10 +46,10 @@ object CapabilityRegistry {
                 )
             "_googlecast._tcp" in signature ->
                 DeviceCapabilitySummary(
-                    CapabilityStage.CONTROL_NOT_IMPLEMENTED,
-                    listOf("Descoberta do receptor Google Cast"),
-                    listOf("Sessão Cast e autorização do receptor serão necessárias para transmissão"),
-                    listOf("Transmissão de mídia ainda não integrada", "Google Cast não equivale a controle genérico dos menus da TV")
+                    CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,
+                    listOf("Descoberta e seleção oficial de receptores Google Cast", "Acompanhamento da sessão e identificação do receptor", "Controles de reprodução quando há mídia ativa e RemoteMediaClient disponível", "Volume e mudo do dispositivo Cast"),
+                    listOf("Celular e receptor acessíveis na mesma rede", "Selecionar o receptor pelo seletor oficial do Google Cast"),
+                    listOf("Avanço/retrocesso dependem de mídia com duração e não são oferecidos para transmissões ao vivo", "Nem todo receptor disponibiliza canal de mídia", "Não controla menus genéricos da TV", "Integração ainda não validada em Chromecast/Google TV físico")
                 )
             "_androidtvremote2._tcp" in signature ->
                 DeviceCapabilitySummary(
