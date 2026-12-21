@@ -110,6 +110,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStop() {
+        if (::discovery.isInitialized) discovery.stopDiscovery()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         if (::discovery.isInitialized) discovery.close()
         super.onDestroy()
