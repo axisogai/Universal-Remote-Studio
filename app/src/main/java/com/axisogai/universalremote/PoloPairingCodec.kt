@@ -64,17 +64,26 @@ internal object PoloPairingCodec {
         var version: Long? = null
         var status: Long? = null
         var body: Body = Body.Unknown
+        var bodySeen = false
         while (fields.hasRemaining()) {
             val (number, wire) = fields.nextTag()
             when (number) {
                 1 -> { require(wire == 0); require(version == null); version = fields.readVarint() }
                 2 -> { require(wire == 0); require(status == null); status = fields.readVarint() }
-                11 -> { require(wire == 2); fields.readBytes(); body = Body.PairingRequestAck }
-                20 -> { require(wire == 2); fields.readBytes(); body = Body.Options }
-                31 -> { require(wire == 2); require(fields.readBytes().isEmpty()); body = Body.ConfigurationAck }
-                41 -> {
+                10, 30, 40, 11, 20, 31, 41 -> {
                     require(wire == 2)
-                    val nested = ProtoReader(fields.readBytes())
+                    require(!bodySeen) { "Multiple Polo oneof bodies" }
+                    bodySeen = true
+                    val payload = fields.readBytes()
+                    when (number) {
+                        11 -> body = Body.PairingRequestAck
+                        20 -> body = Body.Options
+                        31 -> {
+                            require(payload.isEmpty()) { "ConfigurationAck must be empty" }
+                            body = Body.ConfigurationAck
+                        }
+                        41 -> {
+                    val nested = ProtoReader(payload)
                     var secret: ByteArray? = null
                     while (nested.hasRemaining()) {
                         val (n, w) = nested.nextTag()
@@ -83,7 +92,12 @@ internal object PoloPairingCodec {
                             secret = nested.readBytes()
                         } else nested.skip(w)
                     }
-                    body = Body.SecretAck(secret ?: throw IllegalArgumentException("Missing Polo secret_ack.secret"))
+                    val acknowledgedSecret = secret ?: throw IllegalArgumentException("Missing Polo secret_ack.secret")
+                    require(acknowledgedSecret.size == 32) { "Invalid Polo secret_ack.secret length" }
+                    body = Body.SecretAck(acknowledgedSecret)
+                        }
+                        else -> body = Body.Unknown
+                    }
                 }
                 else -> fields.skip(wire)
             }
