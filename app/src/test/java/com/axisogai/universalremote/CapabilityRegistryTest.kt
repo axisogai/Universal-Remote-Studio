@@ -16,7 +16,7 @@ class CapabilityRegistryTest {
 
     @Test
     fun googleCastReportsImplementedMediaControlsWithoutClaimingGenericTvControl() {
-        val device = DiscoveredDevice("c", "Cast", "mDNS • _googlecast._tcp.", "192.168.1.11")
+        val device = DiscoveredDevice("c", "Cast", "_googlecast._tcp.", "192.168.1.11")
         val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
         assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
         assertTrue(summary.availableNow.any { it.contains("receptores Google Cast") })
