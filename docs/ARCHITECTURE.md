@@ -29,8 +29,8 @@
 - A consulta Roku usa somente o IP privado numérico recebido como origem da resposta SSDP, porta TCP 8060 e endpoint fixo `/query/device-info`. A ação exige seleção e confirmação; é somente leitura, com timeout, limite de resposta e sem redirecionamentos ou credenciais.
 - Fire TV: descoberta SSDP DIAL/mDNS e leitura da descrição DIAL implementadas. A leitura é limitada ao mesmo IPv4 privado que enviou a resposta SSDP; não segue redirecionamentos e limita tamanho da resposta e do XML.
 - Fire TV ADB: política preliminar de alvo e comandos criada, mas nenhum transporte ADB conectado. O alvo aceita somente IPv4 privado e portas TCP 5555–5585; não existe varredura automática. As teclas são mapeadas para comandos numéricos fixos, sem entrada de shell livre.
-- A chave ADB ainda não foi implementada. O desenho exige armazenamento protegido e aprovação RSA na televisão. Não usar a chave privada em texto claro nem a chave efêmera em memória se isso obrigar o usuário a reautorizar em toda conexão.
-- O candidato de biblioteca adb-kt está em avaliação: oferece TCP ADB e autenticação RSA em Kotlin/Android sob Apache-2.0, mas é um projeto recente e expõe operações de shell e manutenção privilegiadas. Antes de integrá-lo, revisar código crítico e implementar um provedor de chaves protegido; não liberar shell arbitrário à UI.
+- Fire TV ADB identity: criada uma identidade RSA de 2048 bits armazenada com a chave privada cifrada por AES-256-GCM; a chave AES fica no Android Keystore. A chave privada é decifrada somente quando a camada ADB solicitar assinatura e permanece disponível em memória durante o uso. O app desativa o backup Android para evitar restaurar o ciphertext sem a chave do Keystore. Esta etapa ainda não estabelece conexão nem pareia com Fire TV.
+- O candidato adb-kt está em avaliação, não integrado. A revisão encontrou APIs amplas de shell, root/unroot, tcpip, instalação, sync e port forwarding. A aplicação não deve expor essas APIs; preferir uma implementação mínima do protocolo ADB ou uma camada adaptadora que só disponibilize o handshake RSA e uma lista fechada de comandos.
 - O target atual é API 36. Antes de elevar para API 37, implementar o fluxo da permissão de rede local exigida no Android 17.
 
 ## Segurança e permissões
@@ -38,6 +38,7 @@
 - O lock multicast é adquirido nas versões Android que exigem bloqueio manual e liberado ao encerrar a busca.
 - A consulta DIAL nunca pode conectar a outro host diferente do remetente SSDP.
 - ADB Fire TV só poderá conectar após o usuário selecionar um Fire TV descoberto e confirmar. O app não tentará descobrir portas ADB em dispositivos aleatórios, nem ativar opções de desenvolvedor.
+- A identidade RSA ADB é cifrada em repouso com AES-256-GCM; a chave de cifragem é protegida pelo Android Keystore. A aplicação não armazena a chave privada em texto claro e não inclui o arquivo de identidade no backup Android.
 - A autorização RSA deve ser concedida no próprio Fire TV. O app deve oferecer desconexão e esquecimento do dispositivo.
 - Comandos remotos devem ser enums/ações predefinidas; nunca aceitar texto livre de shell.
 
@@ -49,9 +50,10 @@
 - AirPlay/RAOP: protocolo de mídia identificado, sem declarar controle remoto da TV.
 
 ## Próximas etapas
-1. Revisar e testar o provedor de chaves ADB para persistência protegida.
-2. Integrar uma biblioteca ADB somente depois de revisar autenticação, transporte e superfície de comandos.
-3. Implementar fluxo explícito de conexão/consentimento e comandos Fire TV allowlisted.
-4. Validar em Fire TV físico; somente então marcar os comandos como compatibilidade testada.
-5. Expandir os testes de dispositivos reais, integrar Google Cast Sender e Android TV Remote.
-6. Adicionar descoberta Bluetooth com permissões em tempo de execução.
+1. Revisar o protocolo ADB RSA legado e implementar handshake TCP restrito, com limites de tamanho e timeouts.
+2. Ligar o signer ao armazenamento de identidade protegido por Android Keystore.
+3. Implementar somente o serviço shell não interativo com enum de comandos fixos; nunca expor shell genérico.
+4. Implementar fluxo explícito de conexão/consentimento, revogação e esquecimento do dispositivo.
+5. Validar em Fire TV físico; somente então marcar os comandos como compatibilidade testada.
+6. Expandir os testes de dispositivos reais, integrar Google Cast Sender e Android TV Remote.
+7. Adicionar descoberta Bluetooth com permissões em tempo de execução.
