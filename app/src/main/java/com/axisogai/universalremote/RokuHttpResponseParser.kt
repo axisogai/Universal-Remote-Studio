@@ -22,5 +22,5 @@ internal object RokuHttpResponseParser {
         return match.groupValues[1].toInt()
     }
 
-    private val STATUS_LINE = Regex("HTTP/1\\\\.[01] (200)(?: .*)?")
+    private val STATUS_LINE = Regex("HTTP/1\\.[01] (200)(?: .*)?")
 }
