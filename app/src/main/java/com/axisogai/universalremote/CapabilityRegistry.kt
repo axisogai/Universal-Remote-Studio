@@ -33,8 +33,8 @@ object CapabilityRegistry {
                 DeviceCapabilitySummary(
                     CapabilityStage.CONTROL_NOT_IMPLEMENTED,
                     listOf("Descoberta Amazon Fire TV por mDNS _amzn-wplay e SSDP DIAL", "Leitura da descrição DIAL para fabricante e modelo quando disponível"),
-                    listOf("Fire TV e celular na mesma rede local"),
-                    listOf("DIAL permite descobrir e iniciar somente apps compatíveis; não é controle genérico dos menus", "Controle remoto completo ainda não implementado", "O pareamento nativo por PIN e o transporte HTTPS ainda precisam ser implementados")
+                    listOf("Fire TV e celular na mesma rede local", "Para a futura conexão ADB: ADB Debugging ativado pelo usuário e aprovação da chave RSA na TV"),
+                    listOf("DIAL permite descobrir e iniciar somente apps compatíveis; não é controle genérico dos menus", "Controle ADB ainda não integrado", "A conexão ADB documentada para Fire TV usa TCP autenticado por RSA; não exige pareamento por PIN/TLS do Wireless Debugging Android")
                 )
             "urn:dial-multiscreen-org:service:dial" in signature ->
                 DeviceCapabilitySummary(
