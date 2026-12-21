@@ -26,6 +26,7 @@ Detalhes dos protocolos e requisitos de compatibilidade: [docs/COMPATIBILITY.md]
 - Descoberta DNS-SD/mDNS e SSDP/UPnP.
 - Classificação conservadora por serviços anunciados.
 - Roku: consulta de identificação somente leitura e controle por teclas ECP predefinidas integrados à interface. Validação em Roku físico ainda pendente.
-- Fire TV: descoberta e metadados DIAL; conexão ADB com autorização RSA; controle com direcional, OK, Voltar, Início, Menu, mídia e volume por lista fechada de teclas. A compilação do código ADB passou em CI anterior; a execução real das teclas e a revisão integrada desta versão ainda aguardam validação física e CI verde.
+- Android TV / Google TV: pareamento Android TV Remote v2 por TLS/Polo com PIN exibido na TV, identidade RSA no Android Keystore, pinning SHA-256 para reconexão e controle por TLS na porta 6466. A interface oferece direcional, OK, Voltar, Início, Menu, mídia e volume. Build e testes unitários passaram na CI mais recente; validação em aparelho físico ainda pendente.
+- Fire TV: descoberta e metadados DIAL; conexão ADB com autorização RSA; controle com direcional, OK, Voltar, Início, Menu, mídia e volume por lista fechada de teclas. A execução real das teclas ainda aguarda validação física.
 - ADB legado não cifra o tráfego após autenticação; usar somente em LAN confiável.
 - A compatibilidade dos dispositivos encontrados ainda não foi validada em aparelhos reais.

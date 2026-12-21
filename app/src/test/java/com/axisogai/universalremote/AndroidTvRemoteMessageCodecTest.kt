@@ -51,6 +51,17 @@ class AndroidTvRemoteMessageCodecTest {
         )
     }
 
+
+    @Test fun decodesNegativeSignedPingTokenWithoutLosingItsBits() {
+        val negativeOne = ByteArray(10) { 0xff.toByte() }.also { it[9] = 0x01 }
+        val nested = byteArrayOf(0x08) + negativeOne
+        val outer = byteArrayOf(0x42, nested.size.toByte()) + nested
+        assertEquals(
+            AndroidTvRemoteMessageCodec.Incoming.PingRequest(-1L),
+            AndroidTvRemoteMessageCodec.decode(outer)
+        )
+    }
+
     @Test fun configureResponseAdvertisesOnlySupportedFeatures() {
         val encoded = AndroidTvRemoteMessageCodec.configureResponse(
             AndroidTvRemoteMessageCodec.CLIENT_FEATURES

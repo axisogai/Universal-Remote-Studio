@@ -132,7 +132,7 @@ internal object AndroidTvRemoteMessageCodec {
     private class Writer {
         private val output = ByteArrayOutputStream()
         fun varint(field: Int, value: Long) {
-            require(field > 0 && value >= 0)
+            require(field > 0)
             writeVarint(field.toLong() shl 3)
             writeVarint(value)
         }

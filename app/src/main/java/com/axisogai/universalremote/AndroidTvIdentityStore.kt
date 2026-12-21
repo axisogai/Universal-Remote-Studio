@@ -43,6 +43,7 @@ internal class AndroidTvIdentityStore(context: Context) {
                     .build()
             )
             generator.generateKeyPair()
+            keyStore.load(null)
         }
 
         val certificate = keyStore.getCertificate(alias) as? X509Certificate
