@@ -149,14 +149,15 @@ internal class AndroidTvPairingTlsClient(
                     ?: throw IllegalStateException("Client certificate is not RSA")
                 val serverKey = serverCertificate.publicKey as? RSAPublicKey
                     ?: throw IllegalStateException("TV certificate is not RSA")
-                secret = AndroidTvPairingSecret.calculateAndVerify(
+                val generatedSecret = AndroidTvPairingSecret.calculateAndVerify(
                     clientKey,
                     serverKey,
                     pairingCode
                 )
-                send(PoloPairingCodec.secret(secret))
+                secret = generatedSecret
+                send(PoloPairingCodec.secret(generatedSecret))
                 val acknowledgement = expect(PoloPairingCodec.Body.SecretAck::class.java)
-                require(java.security.MessageDigest.isEqual(secret, acknowledgement.secret)) {
+                require(java.security.MessageDigest.isEqual(generatedSecret, acknowledgement.secret)) {
                     "TV secret acknowledgement does not match the generated secret"
                 }
                 identityStore.storeServerCertificateAfterSuccessfulPairing(
