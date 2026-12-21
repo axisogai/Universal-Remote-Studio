@@ -23,7 +23,7 @@ data class DeviceAssessment(
  */
 object DeviceClassifier {
     fun assess(device: DiscoveredDevice): DeviceAssessment {
-        val signature = "${device.serviceType} ${device.name}".lowercase()
+        val signature = "${device.serviceType} ${device.name} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
 
         return when {
             "_googlecast._tcp" in signature ->
@@ -41,7 +41,7 @@ object DeviceClassifier {
             ("urn:roku-com:device:player" in signature || "roku:ecp" in signature) ->
                 DeviceAssessment(DeviceCategory.STREAMING, "Roku", "Fabricante/protocolo anunciados")
 
-            "_amzn-firetv._tcp" in signature || "whisperplay" in signature ||
+            device.dialDescription?.isAmazonFireTv == true || "_amzn-firetv._tcp" in signature || "whisperplay" in signature ||
                 "amazon fire tv" in signature || "fire tv stick" in signature ->
                 DeviceAssessment(DeviceCategory.STREAMING, "Amazon Fire TV", "Serviço Amazon/Whisperplay anunciado")
 
