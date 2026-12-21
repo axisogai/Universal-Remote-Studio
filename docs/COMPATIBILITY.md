@@ -23,8 +23,10 @@ Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 - A Amazon não documenta uma API pública de controle remoto genérico para aplicativos de terceiros. Por isso, a trilha de controle considerada é ADB opcional, como interface de desenvolvimento, e não uma API remota oficial de consumo.
 - Para ADB pela rede, a documentação Amazon exige ativar ADB Debugging no Fire TV, conectar à mesma rede e autorizar a chave RSA do host no diálogo exibido na televisão. A Amazon documenta portas TCP entre 5555 e 5585. O app não ativará a depuração, não fará varredura dessas portas e não tentará parear silenciosamente.
 - O ADB tradicional do Fire TV usa conexão TCP com autenticação RSA e aprovação na tela; não confundir com o pareamento por PIN/TLS do Wireless Debugging de Android 11+.
-- A integração ainda não está conectada. Foi criada apenas uma política de segurança/testes para restringir destinos a IPv4 privados, portas documentadas e comandos de teclas previamente permitidos. Nenhum comando ADB é enviado nesta versão.
-- A integração futura deverá usar chave própria protegida, conexão somente após escolha/consentimento, comandos de controle em lista fechada e opção para esquecer/revogar o dispositivo.
+- A camada de transporte agora executa o handshake ADB legado CNXN/AUTH e valida a negociação, com assinatura RSA e resposta de chave pública quando solicitada. O TCP aceita apenas IPv4 RFC1918 numérico e portas 5555–5585, com timeouts limitados; não segue redirecionamentos nem resolve nomes.
+- A identidade RSA é gerada e armazenada cifrada com AES-GCM; a chave AES fica no Android Keystore. O adaptador `FireTvAdbConnectionService` mantém o par de chaves fora da UI e oferece conexão/desconexão e esquecimento da identidade.
+- O fluxo ainda não está integrado à interface nem validado em Fire TV físico. A conexão só comprova que o handshake foi aceito; nenhum comando ADB/shell é enviado e não existe controle remoto ativo nesta versão.
+- ADB legado não cifra o transporte após autenticação. O uso futuro deve ser restrito a uma LAN confiável, após seleção explícita do dispositivo e aprovação da chave RSA na tela da TV. Os comandos deverão permanecer em lista fechada; nunca aceitar shell arbitrário.
 - A compatibilidade e o modelo comercial ainda precisam ser confirmados em um Fire TV físico.
 
 Fontes oficiais:
@@ -33,7 +35,7 @@ Fontes oficiais:
 
 ## Estado por capacidade (implementação atual)
 - Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
-- Amazon Fire TV: descoberta mDNS e SSDP DIAL adicionada; descrição do dispositivo consultada; controle remoto ADB ainda não implementado.
+- Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI, canal de comandos e validação física ainda pendentes.
 - Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
