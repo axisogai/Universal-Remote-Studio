@@ -29,7 +29,7 @@ class SsdpDiscovery {
             socket.soTimeout = RECEIVE_TIMEOUT_MS
             socket.broadcast = true
             val destination = InetAddress.getByName(SSDP_ADDRESS)
-            listOf("ssdp:all", "roku:ecp").forEach { searchTarget ->
+            listOf("ssdp:all", "roku:ecp", DIAL_SEARCH_TARGET).forEach { searchTarget ->
                 val request = buildString {
                     append("M-SEARCH * HTTP/1.1\r\n")
                     append("HOST: 239.255.255.250:1900\r\n")
@@ -85,6 +85,7 @@ class SsdpDiscovery {
         private const val RECEIVE_TIMEOUT_MS = 500
         private const val DISCOVERY_WINDOW_MS = 7_000L
         private const val MAX_RESPONSE_BYTES = 8 * 1024
+        private const val DIAL_SEARCH_TARGET = "urn:dial-multiscreen-org:service:dial:1"
     }
 }
 
