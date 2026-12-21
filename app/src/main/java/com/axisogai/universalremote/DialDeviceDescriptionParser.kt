@@ -1,11 +1,9 @@
 package com.axisogai.universalremote
 
 import java.io.ByteArrayInputStream
-import java.net.InetAddress
 import java.net.URI
 import javax.xml.XMLConstants
 import javax.xml.parsers.DocumentBuilderFactory
-import org.w3c.dom.Element
 
 /**
  * Validates an untrusted SSDP LOCATION before any description request is made.
@@ -57,8 +55,6 @@ internal object DialDeviceDescriptionParser {
                 setFeature("http://xml.org/sax/features/external-parameter-entities", false)
                 isXIncludeAware = false
                 isExpandEntityReferences = false
-                setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD, "")
-                setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA, "")
             }
             val builder = factory.newDocumentBuilder()
             builder.setEntityResolver { _, _ -> throw IllegalArgumentException("External entities are disabled") }
