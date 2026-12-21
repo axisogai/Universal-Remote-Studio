@@ -3,6 +3,9 @@ package com.axisogai.universalremote
 import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.ext.SdkExtensions
 import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +33,8 @@ class NetworkDiscovery(context: Context) {
     private val appContext = context.applicationContext
     private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
     private val ssdp = SsdpDiscovery(appContext)
+    private val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+    private var multicastLock: WifiManager.MulticastLock? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var ssdpJob: Job? = null
 
@@ -53,6 +58,7 @@ class NetworkDiscovery(context: Context) {
         if (_scanning.value) return
         _devices.value = emptyList()
         synchronized(resolved) { resolved.clear() }
+        acquireMulticastLockIfNeeded()
         _scanning.value = true
 
         ssdpJob = scope.launch {
@@ -133,12 +139,39 @@ class NetworkDiscovery(context: Context) {
         ssdpJob?.cancel()
         ssdpJob = null
         ssdp.stop()
+        releaseMulticastLock()
         _scanning.value = false
     }
 
     fun close() {
         stopDiscovery()
         scope.cancel()
+    }
+
+    private fun acquireMulticastLockIfNeeded() {
+        val android13NeedsManualLock = Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU &&
+            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) < 7
+        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU || !android13NeedsManualLock &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        if (multicastLock?.isHeld == true) return
+        try {
+            multicastLock = wifiManager.createMulticastLock("UniversalRemoteStudio:mDNS").apply {
+                setReferenceCounted(false)
+                acquire()
+            }
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not acquire Wi-Fi multicast lock", error)
+        }
+    }
+
+    private fun releaseMulticastLock() {
+        try {
+            multicastLock?.takeIf { it.isHeld }?.release()
+        } catch (error: Exception) {
+            Log.w(TAG, "Could not release Wi-Fi multicast lock", error)
+        } finally {
+            multicastLock = null
+        }
     }
 
     companion object {
