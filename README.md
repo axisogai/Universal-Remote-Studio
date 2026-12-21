@@ -17,7 +17,11 @@ Encontrar um dispositivo na rede não significa que ele aceite comandos. O contr
 - `docs/`: arquitetura, compatibilidade e decisões técnicas.
 
 ## Desenvolvimento
-Abra o diretório no Android Studio com Android Gradle Plugin compatível com o Gradle Wrapper do projeto. O SDK Android 36 é usado para compilação.
+Abra o projeto no Android Studio. A compilação usa Android SDK 36, Kotlin 2.2.20 e Android Gradle Plugin 8.13.2. A integração contínua executa `:app:assembleDebug`.
 
-## Estado
-Fase 1: fundação Android e descoberta inicial de serviços de rede (DNS-SD/mDNS). SSDP/UPnP, perfis por fabricante, pareamento e comandos serão adicionados em etapas verificáveis.
+## Estado atual
+- Base Android e interface inicial.
+- Descoberta DNS-SD/mDNS e SSDP/UPnP (M-SEARCH).
+- Início/interrupção da busca na interface.
+- Nenhum comando de controle ou pareamento foi implementado ainda.
+- A compatibilidade dos dispositivos encontrados ainda não foi validada em aparelhos reais.
