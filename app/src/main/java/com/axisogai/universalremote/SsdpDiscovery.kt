@@ -60,10 +60,12 @@ class SsdpDiscovery(context: Context) {
                     val source = packet.address ?: continue
                     if (!isPrivateOrLocalAddress(source)) continue
 
-                    val headers = parseHeaders(
-                        String(packet.data, packet.offset, packet.length, StandardCharsets.ISO_8859_1)
+                    val response = String(
+                        packet.data, packet.offset, packet.length, StandardCharsets.ISO_8859_1
                     )
-                    val st = headers["st"] ?: headers["nt"] ?: "ssdp:unknown"
+                    if (!response.lineSequence().firstOrNull().orEmpty().startsWith("HTTP/1.1 200")) continue
+                    val headers = parseHeaders(response)
+                    val st = headers["st"] ?: continue
                     val usn = headers["usn"] ?: "${source.hostAddress}|$st"
                     val server = headers["server"].orEmpty()
                     onDevice(
