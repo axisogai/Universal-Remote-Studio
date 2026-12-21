@@ -2,7 +2,7 @@
 
 Este documento diferencia descoberta, identificação e controle real. Nenhum dispositivo é considerado controlável apenas por responder a uma busca de rede.
 
-## Roku — primeira integração de controle planejada
+## Roku — controle ECP integrado (validação física pendente)
 - Descoberta: SSDP com `ST: roku:ecp` (além de `ssdp:all`).
 - Identificação: assinatura Roku ECP anuncia o protocolo/família; não determina automaticamente o modelo comercial.
 - Transporte documentado: ECP é uma API REST local no dispositivo, normalmente na porta TCP 8060.
@@ -11,7 +11,7 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 - A resposta XML é analisada com processamento de DTD/documento desativado. A consulta não envia comandos de controle nem credenciais.
 - A implementação ainda precisa ser validada em Roku físico; uma falha de consulta não significa necessariamente incompatibilidade, pois o aparelho pode estar isolado, desligado ou não aceitar conexões ECP.
 - Comandos de teclas dependem de "Control by mobile apps" estar habilitado; no Roku OS 14.1+, a configuração é exigida para os comandos ECP de controle remoto indicados pela Roku.
-- O cliente ECP envia POST `/keypress/{key}` somente para uma enumeração fechada de teclas comuns (direcional, seleção, voltar, início, informação e mídia), após ativação explícita do controle na interface. Não há texto livre nem alteração automática das configurações do Roku.
+- O cliente ECP envia POST `/keypress/{key}` somente para uma enumeração fechada de teclas comuns (direcional, seleção, voltar, início, informação e mídia), após ativação explícita do controle na interface. Não há texto livre nem alteração automática das configurações do Roku. A implementação está integrada, mas ainda não foi validada em aparelho físico.
 - O app deve mostrar instruções de ativação e pedir autorização explícita antes de enviar comandos. Não habilitar Developer Mode nem contornar autenticação.
 
 Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
