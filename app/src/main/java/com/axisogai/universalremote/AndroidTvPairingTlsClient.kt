@@ -143,16 +143,17 @@ internal class AndroidTvPairingTlsClient(
         @Synchronized
         fun complete(pairingCode: String) {
             check(!closed && !completed) { "Pairing session is no longer active" }
-            val clientKey = clientCertificate.publicKey as? RSAPublicKey
-                ?: throw IllegalStateException("Client certificate is not RSA")
-            val serverKey = serverCertificate.publicKey as? RSAPublicKey
-                ?: throw IllegalStateException("TV certificate is not RSA")
-            val secret = AndroidTvPairingSecret.calculateAndVerify(
-                clientKey,
-                serverKey,
-                pairingCode
-            )
+            var secret: ByteArray? = null
             try {
+                val clientKey = clientCertificate.publicKey as? RSAPublicKey
+                    ?: throw IllegalStateException("Client certificate is not RSA")
+                val serverKey = serverCertificate.publicKey as? RSAPublicKey
+                    ?: throw IllegalStateException("TV certificate is not RSA")
+                secret = AndroidTvPairingSecret.calculateAndVerify(
+                    clientKey,
+                    serverKey,
+                    pairingCode
+                )
                 send(PoloPairingCodec.secret(secret))
                 val acknowledgement = expect(PoloPairingCodec.Body.SecretAck::class.java)
                 require(java.security.MessageDigest.isEqual(secret, acknowledgement.secret)) {
@@ -164,7 +165,7 @@ internal class AndroidTvPairingTlsClient(
                 )
                 completed = true
             } finally {
-                secret.fill(0)
+                secret?.fill(0)
                 close()
             }
         }
