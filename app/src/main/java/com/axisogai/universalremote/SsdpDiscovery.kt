@@ -1,8 +1,6 @@
 package com.axisogai.universalremote
 
 import android.content.Context
-import android.net.wifi.WifiManager
-import android.os.Build
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -22,16 +20,10 @@ import java.nio.charset.StandardCharsets
  */
 class SsdpDiscovery(context: Context) {
     private val appContext = context.applicationContext
-    private val wifiManager =
-        appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-
     @Volatile
     private var activeSocket: DatagramSocket? = null
 
-    private var multicastLock: WifiManager.MulticastLock? = null
-
     suspend fun discover(onDevice: (DiscoveredDevice) -> Unit) = withContext(Dispatchers.IO) {
-        acquireMulticastLockIfNeeded()
         val socket = DatagramSocket()
         activeSocket = socket
 
@@ -76,38 +68,12 @@ class SsdpDiscovery(context: Context) {
         } finally {
             if (activeSocket === socket) activeSocket = null
             socket.close()
-            releaseMulticastLock()
         }
     }
 
     fun stop() {
         activeSocket?.close()
         activeSocket = null
-        releaseMulticastLock()
-    }
-
-    private fun acquireMulticastLockIfNeeded() {
-        // Android 13+ automatically handles foreground multicast reception.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
-        if (multicastLock?.isHeld == true) return
-        try {
-            multicastLock = wifiManager.createMulticastLock("UniversalRemoteStudio:SSDP").apply {
-                setReferenceCounted(false)
-                acquire()
-            }
-        } catch (error: Exception) {
-            Log.w(TAG, "Could not acquire Wi-Fi multicast lock", error)
-        }
-    }
-
-    private fun releaseMulticastLock() {
-        try {
-            multicastLock?.takeIf { it.isHeld }?.release()
-        } catch (error: Exception) {
-            Log.w(TAG, "Could not release Wi-Fi multicast lock", error)
-        } finally {
-            multicastLock = null
-        }
     }
 
     private fun isPrivateOrLocalAddress(address: InetAddress): Boolean =
