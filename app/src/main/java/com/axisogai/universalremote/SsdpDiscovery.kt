@@ -91,20 +91,20 @@ class SsdpDiscovery {
 /** Parses one bounded SSDP response without trusting it as a device identity. */
 internal fun parseSsdpDevice(response: String, sourceAddress: String): DiscoveredDevice? {
     if (response.length > MAX_SSDP_RESPONSE_CHARS) return null
-    val lines = response.split("\\r\\n", "\\n")
-    val statusLine = lines.firstOrNull()?.trimEnd('\\r').orEmpty()
+    val lines = response.split("\r\n", "\n")
+    val statusLine = lines.firstOrNull()?.trimEnd('\r').orEmpty()
     if (!SSDP_STATUS_LINE.matches(statusLine)) return null
 
     val headers = linkedMapOf<String, String>()
     for (line in lines.drop(1)) {
         if (line.isEmpty()) break
-        if (line.startsWith(" ") || line.startsWith("\\t")) return null
+        if (line.startsWith(" ") || line.startsWith("\t")) return null
         val separator = line.indexOf(':')
         if (separator <= 0) return null
 
         val name = line.substring(0, separator).trim().lowercase()
         val value = line.substring(separator + 1).trim()
-        if (!SSDP_HEADER_NAME.matches(name) || value.any { it == '\\u0000' || it == '\\r' || it == '\\n' }) {
+        if (!SSDP_HEADER_NAME.matches(name) || value.any { it == '\u0000' || it == '\r' || it == '\n' }) {
             return null
         }
         if (headers.putIfAbsent(name, value) != null) return null
