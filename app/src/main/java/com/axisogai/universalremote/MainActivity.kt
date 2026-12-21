@@ -90,10 +90,16 @@ class MainActivity : ComponentActivity() {
                                 items(devices, key = { it.id }) { device ->
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                                         Column(Modifier.padding(16.dp)) {
+                                            val assessment = DeviceClassifier.assess(device)
                                             Text(device.name, style = MaterialTheme.typography.titleMedium)
+                                            Text(assessment.category.label, style = MaterialTheme.typography.labelLarge)
+                                            assessment.ecosystem?.let {
+                                                Text("Ecossistema: $it", style = MaterialTheme.typography.bodyMedium)
+                                            }
                                             Text(device.serviceType, style = MaterialTheme.typography.bodySmall)
                                             device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                                            Text("Detectado; compatibilidade ainda não verificada.", style = MaterialTheme.typography.labelSmall)
+                                            Text("Identificação: ${assessment.identityConfidence}", style = MaterialTheme.typography.labelSmall)
+                                            Text("Controle: ${assessment.compatibility}", style = MaterialTheme.typography.labelSmall)
                                         }
                                     }
                                 }
