@@ -42,4 +42,27 @@ class SsdpResponseParserTest {
 
         assertEquals("ssdp:uuid:device", parseSsdpDevice(response, "192.168.1.25")?.id)
     }
+
+    @Test
+    fun rejectsStatusCodeWithTrailingDigits() {
+        assertNull(parseSsdpDevice("HTTP/1.1 2000 OK\\r\\nST: ssdp:all\\r\\n", "192.168.1.25"))
+    }
+
+    @Test
+    fun rejectsDuplicateHeaders() {
+        val response = "HTTP/1.1 200 OK\\r\\nST: ssdp:all\\r\\nST: roku:ecp\\r\\n"
+        assertNull(parseSsdpDevice(response, "192.168.1.25"))
+    }
+
+    @Test
+    fun rejectsMalformedAndFoldedHeaders() {
+        assertNull(parseSsdpDevice("HTTP/1.1 200 OK\\r\\nnot-a-header\\r\\nST: ssdp:all\\r\\n", "192.168.1.25"))
+        assertNull(parseSsdpDevice("HTTP/1.1 200 OK\\r\\n ST: ssdp:all\\r\\n", "192.168.1.25"))
+    }
+
+    @Test
+    fun rejectsOversizedResponse() {
+        val response = "HTTP/1.1 200 OK\\r\\nST: ssdp:all\\r\\nX: " + "a".repeat(9 * 1024)
+        assertNull(parseSsdpDevice(response, "192.168.1.25"))
+    }
 }
