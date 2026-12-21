@@ -39,13 +39,13 @@ class SsdpDiscovery(context: Context) {
             socket.soTimeout = RECEIVE_TIMEOUT_MS
             socket.broadcast = true
             val request = buildString {
-                append("M-SEARCH * HTTP/1.1\\r\\n")
-                append("HOST: 239.255.255.250:1900\\r\\n")
-                append("MAN: \"ssdp:discover\"\\r\\n")
-                append("MX: 2\\r\\n")
-                append("ST: ssdp:all\\r\\n")
-                append("USER-AGENT: Android/1.0 UniversalRemoteStudio/0.1\\r\\n")
-                append("\\r\\n")
+                append("M-SEARCH * HTTP/1.1\r\n")
+                append("HOST: 239.255.255.250:1900\r\n")
+                append("MAN: \"ssdp:discover\"\r\n")
+                append("MX: 2\r\n")
+                append("ST: ssdp:all\r\n")
+                append("USER-AGENT: Android/1.0 UniversalRemoteStudio/0.1\r\n")
+                append("\r\n")
             }.toByteArray(StandardCharsets.US_ASCII)
 
             val destination = InetAddress.getByName(SSDP_ADDRESS)
