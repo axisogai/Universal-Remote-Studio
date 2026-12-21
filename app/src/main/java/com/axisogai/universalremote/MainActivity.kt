@@ -15,23 +15,30 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
 
@@ -41,6 +48,10 @@ class MainActivity : ComponentActivity() {
         setContent {
             val devices by discovery.devices.collectAsState()
             val scanning by discovery.scanning.collectAsState()
+            var pendingRoku by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var rokuBusy by remember { mutableStateOf(false) }
+            var rokuResult by remember { mutableStateOf<String?>(null) }
+
             RemoteStudioTheme {
                 Scaffold(
                     topBar = { TopAppBar(title = { Text("Universal Remote Studio") }) }
@@ -62,6 +73,15 @@ class MainActivity : ComponentActivity() {
                             else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.padding(4.dp))
                             Text(if (scanning) "Parar busca" else "Procurar dispositivos")
+                        }
+                        rokuResult?.let {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                         if (devices.isEmpty()) {
                             Surface(
@@ -89,7 +109,7 @@ class MainActivity : ComponentActivity() {
                             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                 items(devices, key = { it.id }) { device ->
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                                        Column(Modifier.padding(16.dp)) {
+                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             val assessment = DeviceClassifier.assess(device)
                                             Text(device.name, style = MaterialTheme.typography.titleMedium)
                                             Text(assessment.category.label, style = MaterialTheme.typography.labelLarge)
@@ -100,6 +120,16 @@ class MainActivity : ComponentActivity() {
                                             device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                                             Text("Identificação: ${assessment.identityConfidence}", style = MaterialTheme.typography.labelSmall)
                                             Text("Controle: ${assessment.compatibility}", style = MaterialTheme.typography.labelSmall)
+                                            val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
+                                                device.serviceType.contains("roku:ecp", ignoreCase = true)
+                                            if (isRoku && !device.host.isNullOrBlank()) {
+                                                Button(
+                                                    onClick = { pendingRoku = device },
+                                                    enabled = !rokuBusy
+                                                ) {
+                                                    Text("Verificar informações do Roku")
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -112,6 +142,44 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
+
+            pendingRoku?.let { device ->
+                AlertDialog(
+                    onDismissRequest = { pendingRoku = null },
+                    title = { Text("Consultar este Roku?") },
+                    text = {
+                        Text(
+                            "O app fará uma única consulta somente de leitura ao endereço local ${device.host}, " +
+                                "na porta 8060, para obter informações do aparelho. Nenhum comando do controle remoto será enviado."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            onClick = {
+                                val selected = device
+                                pendingRoku = null
+                                rokuBusy = true
+                                rokuResult = "Consultando informações de ${selected.name}…"
+                                lifecycleScope.launch {
+                                    val result = runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            RokuEcpClient().queryDeviceInfo(selected.host!!)
+                                        }
+                                    }
+                                    rokuResult = result.fold(
+                                        onSuccess = { "Roku encontrado:\n${it.displaySummary()}" },
+                                        onFailure = { "Não foi possível consultar o Roku: ${it.message ?: "erro de comunicação"}" }
+                                    )
+                                    rokuBusy = false
+                                }
+                            }
+                        ) { Text("Consultar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingRoku = null }) { Text("Cancelar") }
+                    }
+                )
             }
         }
     }
