@@ -21,8 +21,12 @@ internal object FireTvAdbCommandPolicy {
 
     private fun isPrivateIpv4(value: String): Boolean {
         if (!value.matches(Regex("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}"))) return false
-        val octets = value.split('.').map {
-            it.toIntOrNull()?.takeIf { number -> number in 0..255 } ?: return false
+        val parts = value.split('.')
+        val octets = parts.map { part ->
+            val number = part.toIntOrNull()?.takeIf { it in 0..255 } ?: return false
+            // Require canonical dotted-decimal notation; reject ambiguous leading-zero forms.
+            if (part != number.toString()) return false
+            number
         }
         return octets[0] == 10 ||
             (octets[0] == 172 && octets[1] in 16..31) ||

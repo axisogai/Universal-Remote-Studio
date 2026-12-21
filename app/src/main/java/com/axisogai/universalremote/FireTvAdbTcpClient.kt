@@ -24,6 +24,8 @@ internal object FireTvAdbTcpClient {
             socket.connect(InetSocketAddress(validated.host, validated.port), CONNECT_TIMEOUT_MS)
             socket.soTimeout = READ_TIMEOUT_MS
             socket.tcpNoDelay = true
+            // Ask the OS to detect an idle/dead peer; every failed command still closes the socket.
+            socket.keepAlive = true
             val result = FireTvAdbHandshake(identity).negotiate(socket.getInputStream(), socket.getOutputStream())
             return FireTvAdbConnection(socket, result.peerMaxDataBytes, result.peerBanner)
         } catch (failure: Exception) {
