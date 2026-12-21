@@ -118,6 +118,11 @@ class MainActivity : ComponentActivity() {
                                             assessment.ecosystem?.let {
                                                 Text("Ecossistema: $it", style = MaterialTheme.typography.bodyMedium)
                                             }
+                                            device.dialDescription?.let { details ->
+                                                details.manufacturer?.let { Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall) }
+                                                details.modelName?.let { Text("Modelo: $it", style = MaterialTheme.typography.bodySmall) }
+                                                details.modelNumber?.let { Text("Código do modelo: $it", style = MaterialTheme.typography.bodySmall) }
+                                            }
                                             Text(device.serviceType, style = MaterialTheme.typography.bodySmall)
                                             device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                                             Text("Identificação: ${assessment.identityConfidence}", style = MaterialTheme.typography.labelSmall)
