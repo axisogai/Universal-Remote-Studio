@@ -19,8 +19,8 @@
 ## Estado implementado
 - Estrutura Android nativa em Kotlin + Jetpack Compose.
 - Descoberta mDNS dos serviços Google Cast, Android TV Remote, AirPlay e RAOP.
-- Descoberta SSDP com janela limitada de recepção, timeout, deduplicação por USN e filtragem inicial de endereços locais.
-- Classificação conservadora para Google Cast, Android TV/Google TV, AirPlay, RAOP, Roku anunciado por tipo UPnP, UPnP MediaRenderer/MediaServer e gateway.
+- Descoberta SSDP com janela limitada, timeout, deduplicação por USN e buscas ssdp:all + roku:ecp.
+- Classificação conservadora para Google Cast, Android TV/Google TV, AirPlay, RAOP, Roku ECP, UPnP MediaRenderer/MediaServer e gateway.
 - A interface exibe categoria, ecossistema quando sustentado pelo anúncio e estado de compatibilidade "Não verificada".
 - Testes unitários cobrem parser SSDP e classificações representativas.
 - A varredura pode ser iniciada e interrompida pela interface.
@@ -35,6 +35,6 @@
 ## Próximas etapas
 1. Validar anúncios reais e a classificação em diferentes fabricantes.
 2. Resolver descrições UPnP somente após validar LOCATION e restringir o destino ao segmento local, com parser XML protegido contra entidades externas.
-3. Implementar adaptadores de controle com documentação oficial e pareamento explícito (começando por Roku ECP e Google Cast, conforme disponibilidade).
+3. Implementar adaptador Roku ECP com verificação de disponibilidade/consentimento e, em seguida, integração Google Cast Sender SDK.
 4. Adicionar descoberta Bluetooth com permissões em tempo de execução.
 5. Separar dispositivos encontrados, identificados, autorizados e comandos testados na interface.
