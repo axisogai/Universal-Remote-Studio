@@ -4,11 +4,16 @@ import android.content.Context
 import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.util.Log
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlin.coroutines.resume
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class DiscoveredDevice(
     val id: String,
@@ -18,19 +23,21 @@ data class DiscoveredDevice(
 )
 
 /**
- * First discovery layer: DNS-SD/mDNS service browsing.
+ * Coordinates DNS-SD/mDNS and SSDP discovery.
  * A discovered service is not automatically considered controllable.
  */
 class NetworkDiscovery(context: Context) {
-    private val nsd = context.getSystemService(Context.NSD_SERVICE) as NsdManager
+    private val appContext = context.applicationContext
+    private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
+    private val ssdp = SsdpDiscovery(appContext)
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var ssdpJob: Job? = null
+
     private val serviceTypes = listOf(
         "_googlecast._tcp.",
         "_androidtvremote2._tcp.",
-        "_amzn-wplay._tcp.",
         "_airplay._tcp.",
-        "_raop._tcp.",
-        "_roku-ecp._tcp.",
-        "_http._tcp."
+        "_raop._tcp."
     )
 
     private val _devices = MutableStateFlow<List<DiscoveredDevice>>(emptyList())
@@ -42,11 +49,19 @@ class NetworkDiscovery(context: Context) {
     private val listeners = mutableListOf<NsdManager.DiscoveryListener>()
     private val resolved = mutableSetOf<String>()
 
-    suspend fun startDiscovery() {
-        stopDiscovery()
+    fun startDiscovery() {
+        if (_scanning.value) return
         _devices.value = emptyList()
-        resolved.clear()
+        synchronized(resolved) { resolved.clear() }
         _scanning.value = true
+
+        ssdpJob = scope.launch {
+            ssdp.discover { device ->
+                _devices.update { current ->
+                    if (current.any { it.id == device.id }) current else current + device
+                }
+            }
+        }
 
         serviceTypes.forEach { type ->
             val listener = object : NsdManager.DiscoveryListener {
@@ -58,6 +73,7 @@ class NetworkDiscovery(context: Context) {
                         if (!resolved.add(key)) return
                     }
                     try {
+                        @Suppress("DEPRECATION")
                         nsd.resolveService(serviceInfo, object : NsdManager.ResolveListener {
                             override fun onResolveFailed(info: NsdServiceInfo, errorCode: Int) {
                                 Log.d(TAG, "Resolve failed: ${info.serviceName} ($errorCode)")
@@ -65,48 +81,64 @@ class NetworkDiscovery(context: Context) {
 
                             override fun onServiceResolved(info: NsdServiceInfo) {
                                 val device = DiscoveredDevice(
-                                    id = "${info.serviceName}|${info.serviceType}",
+                                    id = "mdns:${info.serviceName}|${info.serviceType}",
                                     name = info.serviceName,
-                                    serviceType = info.serviceType,
+                                    serviceType = "mDNS • ${info.serviceType}",
                                     host = info.host?.hostAddress
                                 )
-                                _devices.value = (_devices.value + device).distinctBy { it.id }
+                                _devices.update { current ->
+                                    if (current.any { it.id == device.id }) current else current + device
+                                }
                             }
                         })
-                    } catch (error: IllegalArgumentException) {
+                    } catch (error: Exception) {
                         Log.w(TAG, "Unable to resolve service", error)
                     }
                 }
 
                 override fun onServiceLost(serviceInfo: NsdServiceInfo) {
-                    val id = "${serviceInfo.serviceName}|${serviceInfo.serviceType}"
-                    _devices.value = _devices.value.filterNot { it.id == id }
+                    val id = "mdns:${serviceInfo.serviceName}|${serviceInfo.serviceType}"
+                    _devices.update { current -> current.filterNot { it.id == id } }
                 }
 
                 override fun onDiscoveryStopped(serviceType: String) = Unit
+
                 override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) {
                     Log.w(TAG, "Discovery start failed for $serviceType: $errorCode")
+                    synchronized(listeners) { listeners.remove(this) }
                     try { nsd.stopServiceDiscovery(this) } catch (_: Exception) { }
                 }
+
                 override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) {
                     Log.w(TAG, "Discovery stop failed for $serviceType: $errorCode")
                 }
             }
-            listeners += listener
+            synchronized(listeners) { listeners.add(listener) }
             try {
                 nsd.discoverServices(type, NsdManager.PROTOCOL_DNS_SD, listener)
             } catch (error: Exception) {
                 Log.w(TAG, "Could not start discovery for $type", error)
+                synchronized(listeners) { listeners.remove(listener) }
             }
         }
     }
 
     fun stopDiscovery() {
-        listeners.toList().forEach { listener ->
-            try { nsd.stopServiceDiscovery(listener) } catch (_: Exception) { }
+        synchronized(listeners) {
+            listeners.toList().forEach { listener ->
+                try { nsd.stopServiceDiscovery(listener) } catch (_: Exception) { }
+            }
+            listeners.clear()
         }
-        listeners.clear()
+        ssdpJob?.cancel()
+        ssdpJob = null
+        ssdp.stop()
         _scanning.value = false
+    }
+
+    fun close() {
+        stopDiscovery()
+        scope.cancel()
     }
 
     companion object {
