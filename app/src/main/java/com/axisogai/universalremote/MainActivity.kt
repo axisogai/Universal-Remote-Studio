@@ -122,6 +122,11 @@ class MainActivity : ComponentActivity() {
                                             device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                                             Text("Identificação: ${assessment.identityConfidence}", style = MaterialTheme.typography.labelSmall)
                                             Text("Controle: ${assessment.compatibility}", style = MaterialTheme.typography.labelSmall)
+                                            val capabilities = CapabilityRegistry.describe(device, assessment)
+                                            Text("Etapa: ${capabilities.stage.label}", style = MaterialTheme.typography.labelMedium)
+                                            capabilities.availableNow.forEach { item -> Text("Disponível: $item", style = MaterialTheme.typography.bodySmall) }
+                                            capabilities.requirements.forEach { item -> Text("Requisito: $item", style = MaterialTheme.typography.bodySmall) }
+                                            capabilities.limitations.forEach { item -> Text("Limitação: $item", style = MaterialTheme.typography.bodySmall) }
                                             val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
                                                 device.serviceType.contains("roku:ecp", ignoreCase = true)
                                             if (isRoku && !device.host.isNullOrBlank()) {

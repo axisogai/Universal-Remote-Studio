@@ -22,6 +22,7 @@
 - Descoberta SSDP com janela limitada, timeout, deduplicação por USN e buscas ssdp:all + roku:ecp.
 - Classificação conservadora para Google Cast, Android TV/Google TV, AirPlay, RAOP, Roku ECP, UPnP MediaRenderer/MediaServer e gateway.
 - A interface exibe categoria, ecossistema quando sustentado pelo anúncio e estado de compatibilidade "Não verificada".
+- O CapabilityRegistry descreve separadamente o estágio de cada família, recursos disponíveis, requisitos e limitações; descoberta nunca libera comandos.
 - Testes unitários cobrem parser SSDP e classificações representativas.
 - A varredura pode ser iniciada e interrompida pela interface.
 - O aplicativo não consulta o endereço LOCATION anunciado pelo SSDP. A primeira consulta Roku usa somente o IP privado numérico recebido como origem da resposta SSDP, porta TCP 8060 e o endpoint fixo `/query/device-info`.
@@ -33,6 +34,12 @@
 - Nenhuma URL LOCATION é aberta nesta etapa; isso evita requisições a destinos arbitrários e mantém a superfície de ataque reduzida.
 - O lock multicast é adquirido em Android 12 e anteriores e também no Android 13 quando a extensão do sistema ainda exige bloqueio manual; é liberado ao encerrar a busca.
 - O target atual é API 36. Antes de elevar o target para API 37, implementar o fluxo da permissão de rede local exigida no Android 17.
+
+## Registro de capacidades
+- Roku: consulta de identificação somente leitura; comandos de teclas ainda não implementados e dependentes da configuração do aparelho.
+- Google Cast: receptor descoberto; integração de sessão de mídia ainda não implementada; não promete navegação genérica da TV.
+- Android TV/Google TV: serviço detectado; pareamento criptográfico necessário e ainda não implementado.
+- AirPlay/RAOP: protocolo de mídia identificado, sem declarar controle remoto da TV.
 
 ## Próximas etapas
 1. Validar anúncios reais e a classificação em diferentes fabricantes.

@@ -15,6 +15,12 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 
 Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 
+## Estado por capacidade (implementação atual)
+- Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
+- Google Cast: descoberta implementada; sessão de mídia e controles ainda não implementados.
+- Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
+- AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
+
 ## Google Cast
 - Descoberta: serviço DNS-SD `_googlecast._tcp.` é uma indicação inicial, não autorização.
 - Controle futuro: integrar o Google Cast Android Sender SDK. O SDK gerencia descoberta e sessões de transmissão; não presumir que seja um controle remoto genérico para todos os menus da TV.
