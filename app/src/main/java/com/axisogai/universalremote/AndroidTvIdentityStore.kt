@@ -22,7 +22,7 @@ internal class AndroidTvIdentityStore(context: Context) {
 
     @Synchronized
     fun getOrCreateClientKeyPair(target: AndroidTvRemoteTarget): KeyPair {
-        val alias = aliasFor(target)
+        val alias = keyAlias(target)
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
         if (!keyStore.containsAlias(alias)) {
             val generator = java.security.KeyPairGenerator.getInstance(
@@ -100,7 +100,7 @@ internal class AndroidTvIdentityStore(context: Context) {
         }
     }
 
-    private fun aliasFor(target: AndroidTvRemoteTarget): String =
+    internal fun keyAlias(target: AndroidTvRemoteTarget): String =
         "atv_remote_" + sha256(target.host.toByteArray(Charsets.US_ASCII))
             .take(12).joinToString("") { "%02x".format(it) }
 
