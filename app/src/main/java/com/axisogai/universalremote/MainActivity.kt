@@ -35,6 +35,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
+import com.google.android.gms.cast.framework.CastContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
@@ -47,6 +51,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
     private lateinit var fireTvService: FireTvAdbConnectionService
     private lateinit var androidTvIdentityStore: AndroidTvIdentityStore
+    private var castContext: CastContext? = null
     private var activeAndroidTvConnection: AndroidTvRemoteTlsClient.Connection? = null
     private var connectedAndroidTvHost by mutableStateOf<String?>(null)
     private var pendingAndroidTvPairing: AndroidTvPairingTlsClient.PendingPairing? = null
@@ -59,6 +64,7 @@ class MainActivity : ComponentActivity() {
         discovery = NetworkDiscovery(this)
         fireTvService = FireTvAdbConnectionService(applicationContext)
         androidTvIdentityStore = AndroidTvIdentityStore(applicationContext)
+        castContext = runCatching { CastContext.getSharedInstance(applicationContext) }.getOrNull()
         setContent {
             val devices by discovery.devices.collectAsState()
             val scanning by discovery.scanning.collectAsState()
@@ -248,6 +254,32 @@ class MainActivity : ComponentActivity() {
                             else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.padding(4.dp))
                             Text(if (scanning) "Parar busca" else "Procurar dispositivos")
+                        }
+                        if (castContext != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                AndroidView(
+                                    factory = { context ->
+                                        MediaRouteButton(context).also {
+                                            CastButtonFactory.setUpMediaRouteButton(context.applicationContext, it)
+                                        }
+                                    },
+                                    modifier = Modifier.padding(4.dp)
+                                )
+                                Text(
+                                    "Conectar a Chromecast e receptores Google Cast. Este seletor abre uma sessão Cast; não representa controle genérico dos menus da TV.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        } else {
+                            Text(
+                                "Google Cast indisponível neste celular: verifique se o Google Play Services está instalado e atualizado.",
+                                style = MaterialTheme.typography.bodySmall
+                            )
                         }
                         fireTvResult?.let {
                             Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {

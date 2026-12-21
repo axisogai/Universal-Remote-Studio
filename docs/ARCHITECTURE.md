@@ -55,3 +55,5 @@
 5. Acrescentar à UI a opção explícita de esquecer a identidade Android TV, apagando o alias do Keystore e o pin.
 6. Validar pareamento, reconexão e teclas Android TV/Google TV em aparelho físico antes de declarar compatibilidade.
 7. Adicionar descoberta Bluetooth e fluxo de permissões de rede local do Android 17.
+
+- Google Cast: integração CAF Sender oficial inicializada com Default Media Receiver e seletor de saída; não equivale a controle genérico de menus e ainda não expõe comandos de mídia no painel principal.

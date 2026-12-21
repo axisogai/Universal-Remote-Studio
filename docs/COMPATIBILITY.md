@@ -74,3 +74,11 @@ Fonte oficial: https://developer.android.com/reference/android/net/nsd/NsdManage
 - A sessão responde à configuração remota usando apenas recursos implementados pelo cliente: keepalive, injeção de teclas, energia e volume. App Link não é anunciado porque o fluxo ainda não está implementado.
 - O painel mostra volume/mudo somente quando a TV anuncia o recurso de volume e mostra ligar/desligar somente quando a TV anuncia suporte à tecla de energia. A camada de transporte também valida essas flags antes de aceitar cada comando.
 - A tecla de informações é enviada como tecla comum, dentro do recurso KEY. Os recursos negociados são lidos da resposta da TV e não inferidos pelo modelo comercial.
+
+
+### Integração inicial Google Cast
+
+- O app inclui o Google Cast Sender SDK oficial para Android (CAF) versão 23.0.0 e inicializa o CastContext por meio de um OptionsProvider declarado no manifesto.
+- A seleção de receptores usa o Default Media Receiver oficial do Google, que não exige registro de um Receiver Application ID próprio. O seletor é fornecido pelo Cast SDK; a descoberta e a gestão da sessão não são implementadas por sockets próprios.
+- A seleção de um receptor e a abertura de uma sessão Cast não equivalem a controle genérico dos menus da TV. Controles de mídia só devem ser exibidos quando houver uma sessão compatível e um RemoteMediaClient disponível. O estado permanece como controle genérico não implementado até essa integração.
+- Se o Google Play Services estiver ausente ou indisponível, a integração Cast fica desativada sem impedir o restante do app.
