@@ -43,16 +43,23 @@ import kotlinx.coroutines.withContext
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
+    private lateinit var fireTvService: FireTvAdbConnectionService
+    private var activeFireTvConnection: FireTvAdbConnection? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         discovery = NetworkDiscovery(this)
+        fireTvService = FireTvAdbConnectionService(applicationContext)
         setContent {
             val devices by discovery.devices.collectAsState()
             val scanning by discovery.scanning.collectAsState()
             var pendingRoku by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var rokuBusy by remember { mutableStateOf(false) }
             var rokuResult by remember { mutableStateOf<String?>(null) }
+            var pendingFireTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var fireTvBusy by remember { mutableStateOf(false) }
+            var fireTvResult by remember { mutableStateOf<String?>(null) }
+            var connectedFireTvHost by remember { mutableStateOf<String?>(null) }
 
             RemoteStudioTheme {
                 Scaffold(
@@ -75,6 +82,11 @@ class MainActivity : ComponentActivity() {
                             else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.padding(4.dp))
                             Text(if (scanning) "Parar busca" else "Procurar dispositivos")
+                        }
+                        fireTvResult?.let {
+                            Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
+                                Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
                         }
                         rokuResult?.let {
                             Surface(
@@ -142,6 +154,15 @@ class MainActivity : ComponentActivity() {
                                                     Text("Verificar informações do Roku")
                                                 }
                                             }
+                                            val isFireTv = assessment.ecosystem?.contains("Amazon Fire TV", ignoreCase = true) == true ||
+                                                device.dialDescription?.isAmazonFireTv == true ||
+                                                device.serviceType.contains("_amzn-wplay", ignoreCase = true) ||
+                                                device.serviceType.contains("whisperplay", ignoreCase = true)
+                                            if (isFireTv && !device.host.isNullOrBlank()) {
+                                                Button(onClick = { pendingFireTv = device }, enabled = !fireTvBusy) {
+                                                    Text(if (connectedFireTvHost == device.host) "Desconectar Fire TV" else "Conectar ao Fire TV (ADB)")
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -154,6 +175,58 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+            }
+
+
+            pendingFireTv?.let { device ->
+                val alreadyConnected = connectedFireTvHost == device.host
+                AlertDialog(
+                    onDismissRequest = { if (!fireTvBusy) pendingFireTv = null },
+                    title = { Text(if (alreadyConnected) "Desconectar Fire TV?" else "Conectar a este Fire TV?") },
+                    text = {
+                        Text(
+                            if (alreadyConnected) "A conexão ADB com ${device.name} será encerrada."
+                            else "O app tentará uma conexão ADB com ${device.name} em ${device.host}, porta TCP 5555. ADB Debugging precisa estar ativado pelo usuário. A TV poderá solicitar autorização da chave RSA. A conexão ADB tradicional não cifra o tráfego após autenticação; use somente uma rede local confiável. Nenhuma tecla ou comando será enviado nesta etapa."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(enabled = !fireTvBusy, onClick = {
+                            val selected = device
+                            pendingFireTv = null
+                            if (alreadyConnected) {
+                                activeFireTvConnection?.close()
+                                activeFireTvConnection = null
+                                connectedFireTvHost = null
+                                fireTvResult = "Conexão com ${selected.name} encerrada."
+                            } else {
+                                fireTvBusy = true
+                                fireTvResult = "Conectando a ${selected.name}. Se a TV solicitar, aprove a chave RSA na tela."
+                                lifecycleScope.launch {
+                                    val result = runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            fireTvService.connect(FireTvAdbTarget(selected.host!!, 5555))
+                                        }
+                                    }
+                                    result.fold(
+                                        onSuccess = { connection ->
+                                            activeFireTvConnection?.close()
+                                            activeFireTvConnection = connection
+                                            connectedFireTvHost = selected.host
+                                            fireTvResult = "Conexão ADB autenticada com ${selected.name}. Nenhum comando foi enviado."
+                                        },
+                                        onFailure = { error ->
+                                            fireTvResult = "Não foi possível conectar ao Fire TV: ${error.message ?: "falha de comunicação"}. Confirme ADB Debugging, a mesma rede e a autorização RSA."
+                                        }
+                                    )
+                                    fireTvBusy = false
+                                }
+                            }
+                        }) { Text(if (alreadyConnected) "Desconectar" else "Continuar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingFireTv = null }, enabled = !fireTvBusy) { Text("Cancelar") }
+                    }
+                )
             }
 
             pendingRoku?.let { device ->
@@ -198,11 +271,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         if (::discovery.isInitialized) discovery.stopDiscovery()
+        activeFireTvConnection?.close()
+        activeFireTvConnection = null
         super.onStop()
     }
 
     override fun onDestroy() {
         if (::discovery.isInitialized) discovery.close()
+        activeFireTvConnection?.close()
+        activeFireTvConnection = null
         super.onDestroy()
     }
 }
