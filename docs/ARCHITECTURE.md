@@ -46,9 +46,9 @@
 - ADB legado não é criptografado; não utilizar em Wi-Fi público ou LAN não confiável.
 
 ## Próximas etapas
-1. Ligar o transporte ADB à identidade cifrada no Android Keystore, com seleção e confirmação explícitas do Fire TV.
-2. Implementar desconexão, cancelamento e esquecimento da identidade.
+1. Corrigir e manter a CI verde para o controle Roku e o transporte ADB.
+2. Acrescentar cancelamento seguro da conexão ADB e uma ação explícita para esquecer a identidade RSA.
 3. Validar handshake e comandos em Fire TV físico antes de declarar compatibilidade.
-4. Implementar comandos Roku após autorização e testar em hardware.
+4. Validar consulta e comandos Roku em aparelho físico.
 5. Integrar Google Cast Sender e Android TV Remote com seus respectivos fluxos de autorização.
 6. Adicionar descoberta Bluetooth e fluxo de permissões de rede local do Android 17.
