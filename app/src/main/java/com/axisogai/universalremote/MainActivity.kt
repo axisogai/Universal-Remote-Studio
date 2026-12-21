@@ -247,8 +247,7 @@ class MainActivity : ComponentActivity() {
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Button(
-                            onClick = { if (scanning) discovery.stopDiscovery() else discovery.startDiscovery() },
-                            modifier = Modifier.fillMaxWidth()
+                            onClick = { if (scanning) discovery.stopDiscovery() else discovery.startDiscovery() },                            modifier = Modifier.fillMaxWidth()
                         ) {
                             if (scanning) CircularProgressIndicator()
                             else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
@@ -281,6 +280,7 @@ class MainActivity : ComponentActivity() {
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
+                        CastRemotePanel(castContext)
                         fireTvResult?.let {
                             Surface(modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium) {
                                 Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
@@ -497,8 +497,7 @@ class MainActivity : ComponentActivity() {
                                             capabilities.requirements.forEach { item -> Text("Requisito: $item", style = MaterialTheme.typography.bodySmall) }
                                             capabilities.limitations.forEach { item -> Text("Limitação: $item", style = MaterialTheme.typography.bodySmall) }
 
-                                            val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
-                                            if (androidTvTarget != null) {
+                                            val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)                                            if (androidTvTarget != null) {
                                                 val paired = remember(androidTvIdentityRevision, androidTvTarget) {
                                                     androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
                                                 }
@@ -747,8 +746,7 @@ class MainActivity : ComponentActivity() {
                     },
                     confirmButton = {
                         TextButton(
-                            enabled = !fireTvBusy && !fireTvKeyBusy,
-                            onClick = {
+                            enabled = !fireTvBusy && !fireTvKeyBusy,                            onClick = {
                                 pendingForgetFireTvIdentity = false
                                 fireTvBusy = true
                                 lifecycleScope.launch {

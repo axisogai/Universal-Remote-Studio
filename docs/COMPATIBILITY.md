@@ -76,9 +76,12 @@ Fonte oficial: https://developer.android.com/reference/android/net/nsd/NsdManage
 - A tecla de informações é enviada como tecla comum, dentro do recurso KEY. Os recursos negociados são lidos da resposta da TV e não inferidos pelo modelo comercial.
 
 
-### Integração inicial Google Cast
+### Integração Google Cast (CAF)
 
-- O app inclui o Google Cast Sender SDK oficial para Android (CAF) versão 23.0.0 e inicializa o CastContext por meio de um OptionsProvider declarado no manifesto.
-- A seleção de receptores usa o Default Media Receiver oficial do Google, que não exige registro de um Receiver Application ID próprio. O seletor é fornecido pelo Cast SDK; a descoberta e a gestão da sessão não são implementadas por sockets próprios.
-- A seleção de um receptor e a abertura de uma sessão Cast não equivalem a controle genérico dos menus da TV. Controles de mídia só devem ser exibidos quando houver uma sessão compatível e um RemoteMediaClient disponível. O estado permanece como controle genérico não implementado até essa integração.
-- Se o Google Play Services estiver ausente ou indisponível, a integração Cast fica desativada sem impedir o restante do app.
+- O app usa o Google Cast Sender SDK oficial para Android (CAF) versão 22.3.0, compatível com a cadeia Kotlin 2.2/Compose atual, e fixa `androidx.mediarouter:mediarouter` em 1.8.1 para evitar a dependência beta incompatível introduzida pela versão 23.0.0 do Cast SDK.
+- A seleção de receptores usa o Default Media Receiver oficial do Google, sem exigir um Receiver Application ID próprio. Descoberta, conexão e ciclo de vida da sessão são gerenciados pelo Cast SDK; o app não implementa sockets Cast próprios.
+- A interface acompanha início, retomada, suspensão e encerramento da sessão e identifica o receptor conectado.
+- Quando a sessão oferece `RemoteMediaClient` e há mídia ativa, o app disponibiliza reproduzir/pausar, parar e avanço/retrocesso de 10 segundos. O seek é desativado para transmissões ao vivo ou quando a duração não é informada.
+- O volume e o mudo apresentados controlam o volume do dispositivo Cast por `CastSession`; não são confundidos com o volume interno do stream/aplicativo.
+- Se a sessão não disponibilizar o namespace/canal de mídia, a interface mostra a conexão, mas não envia comandos de mídia nem comandos genéricos aos menus da TV.
+- A integração está compilada e passou pela CI, mas a execução real em Chromecast/Google TV ainda depende de validação física. Se o Google Play Services estiver ausente ou indisponível, o restante do app continua funcional.
