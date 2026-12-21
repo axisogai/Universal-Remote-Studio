@@ -49,6 +49,16 @@ class PoloPairingCodecTest {
         assertThrows(IllegalArgumentException::class.java) { PoloPairingCodec.secret(ByteArray(31)) }
     }
 
+    @Test fun rejectsDuplicateOneofBodiesAndInvalidSecretAck() {
+        val header = byteArrayOf(0x08,0x02,0x10,0xc8.toByte(),0x01)
+        assertThrows(IllegalArgumentException::class.java) {
+            PoloPairingCodec.decode(header + byteArrayOf(0x5a,0x00,0x5a,0x00))
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            PoloPairingCodec.decode(header + byteArrayOf(0xca.toByte(),0x02,0x02,0x0a,0x00))
+        }
+    }
+
     @Test fun rejectsTruncatedAndMalformedFields() {
         assertThrows(IllegalArgumentException::class.java) {
             PoloPairingCodec.decode(byteArrayOf(0x08,0x02,0x10,0xc8.toByte(),0x01,0x5a,0x02,0x0a))
