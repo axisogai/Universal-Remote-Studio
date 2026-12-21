@@ -24,7 +24,8 @@ data class DiscoveredDevice(
     val serviceType: String,
     val host: String?,
     val dialLocation: String? = null,
-    val dialDescription: DialDeviceDescription? = null
+    val dialDescription: DialDeviceDescription? = null,
+    val servicePort: Int? = null
 )
 
 /**
@@ -113,7 +114,8 @@ class NetworkDiscovery(context: Context) {
                                     id = "mdns:${info.serviceName}|${info.serviceType}",
                                     name = info.serviceName,
                                     serviceType = "mDNS • ${info.serviceType}",
-                                    host = info.host?.hostAddress
+                                    host = info.host?.hostAddress,
+                                    servicePort = info.port
                                 )
                                 _devices.update { current ->
                                     if (current.any { it.id == device.id }) current else current + device

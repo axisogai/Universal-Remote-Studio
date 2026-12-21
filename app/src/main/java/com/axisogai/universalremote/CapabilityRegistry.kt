@@ -55,8 +55,8 @@ object CapabilityRegistry {
                 DeviceCapabilitySummary(
                     CapabilityStage.PAIRING_REQUIRED,
                     listOf("Descoberta do serviço Android TV Remote"),
-                    listOf("Pareamento criptográfico e autorização no dispositivo"),
-                    listOf("Cliente de pareamento e envio de teclas ainda não implementados", "Marca e modelo não confirmados")
+                    listOf("Pareamento criptográfico Remote v2 e autorização no dispositivo", "Serviço remoto anunciado na porta TCP 6466; pareamento usa TCP 6467"),
+                    listOf("Cliente TLS/protobuf de pareamento e envio de teclas ainda não implementados", "Marca e modelo não confirmados; a descoberta não confirma compatibilidade")
                 )
             "_airplay._tcp" in signature || "_raop._tcp" in signature ->
                 DeviceCapabilitySummary(

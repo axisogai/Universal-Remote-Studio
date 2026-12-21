@@ -52,7 +52,10 @@ Fontes oficiais:
 
 ## Android TV / Google TV Remote
 - A presença do serviço `_androidtvremote2._tcp.` indica um endpoint do ecossistema Android TV Remote.
-- A integração deve respeitar o pareamento e os mecanismos de autenticação do sistema. Não tentar abrir sessão sem autorização.
+- O serviço mDNS `_androidtvremote2._tcp.` é resolvido e o app conserva o endereço e a porta anunciada (esperada TCP 6466 para a sessão Remote v2).
+- O protocolo Remote v2 usa uma conexão TLS de pareamento na porta TCP 6467, com código temporário mostrado na TV, seguida de uma sessão TLS separada para comandos na porta TCP 6466. As mensagens são protobuf com prefixo varint de comprimento.
+- O app ainda não implementa o handshake TLS/protobuf nem envia comandos Android TV. Nesta etapa, apenas preserva e valida o endpoint descoberto; não tenta conectar às portas, não solicita código e não envia teclas.
+- O futuro pareamento deve gerar e persistir identidade/certificado do cliente de forma protegida, validar o código digitado pelo usuário e guardar a confiança por dispositivo. Nunca aceitar certificados ou códigos silenciosamente.
 - Marca e modelo da TV permanecem desconhecidos até que metadados confiáveis os confirmem.
 
 ## Rede local no Android

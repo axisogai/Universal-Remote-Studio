@@ -280,6 +280,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                             Text(device.serviceType, style = MaterialTheme.typography.bodySmall)
                                             device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                            device.servicePort?.let { Text("Porta anunciada: $it", style = MaterialTheme.typography.bodySmall) }
                                             Text("Identificação: ${assessment.identityConfidence}", style = MaterialTheme.typography.labelSmall)
                                             Text("Controle: ${assessment.compatibility}", style = MaterialTheme.typography.labelSmall)
                                             val capabilities = CapabilityRegistry.describe(device, assessment)
