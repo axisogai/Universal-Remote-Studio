@@ -38,7 +38,7 @@ class FireTvAdbRsaAuthTest {
     @Test
     fun encodes2048BitPublicKeyInAdbMincryptFormat() {
         val bytes = FireTvAdbRsaAuth.encodePublicKey(keyPair(), "remote-test")
-        assertEquals(0, bytes.last())
+        assertEquals(0.toByte(), bytes.last())
         val text = String(bytes, 0, bytes.size - 1, Charsets.US_ASCII)
         val encoded = text.substringBefore(' ')
         val comment = text.substringAfter(' ')
