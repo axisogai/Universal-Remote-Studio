@@ -42,14 +42,7 @@ class RokuEcpClient {
                 flush()
             }
             val response = readBounded(socket.getInputStream())
-            val separator = response.indexOf("\r\n\r\n")
-            require(separator in 1 until response.length) { "Resposta HTTP inválida." }
-            val headers = response.substring(0, separator)
-            require(headers.lineSequence().firstOrNull()?.contains(" 200 ") == true) {
-                "O Roku recusou a consulta ou não respondeu com HTTP 200."
-            }
-            val body = response.substring(separator + 4)
-            require(body.isNotBlank()) { "Resposta do Roku sem conteúdo." }
+            val body = RokuHttpResponseParser.requireSuccessfulBody(response)
             return RokuDeviceInfo(parseXmlFields(body))
         }
     }
