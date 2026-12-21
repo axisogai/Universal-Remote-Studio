@@ -19,11 +19,13 @@ Encontrar um dispositivo na rede não significa que ele aceite comandos. O contr
 ## Desenvolvimento
 Abra o projeto no Android Studio. A compilação usa Android SDK 36, Kotlin 2.2.20 e Android Gradle Plugin 8.13.2. A integração contínua executa `:app:testDebugUnitTest` e `:app:assembleDebug`.
 
-Detalhes dos protocolos e requisitos de compatibilidade: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).\n\n## Estado atual
+Detalhes dos protocolos e requisitos de compatibilidade: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
+
+## Estado atual
 - Base Android e interface inicial.
-- Descoberta DNS-SD/mDNS e SSDP/UPnP (M-SEARCH).
-- Classificação inicial conservadora por serviço anunciado.
-- Interface apresenta categoria, ecossistema inferido e compatibilidade não verificada.
-- Testes unitários do parser SSDP e classificador.
-- Nenhum comando de controle ou pareamento foi implementado ainda.
+- Descoberta DNS-SD/mDNS e SSDP/UPnP.
+- Classificação conservadora por serviços anunciados.
+- Roku: consulta de identificação somente leitura implementada; comandos de teclas ainda não disponíveis.
+- Fire TV: descoberta, metadados DIAL e base ADB (identidade RSA, codec, handshake CNXN/AUTH e cliente TCP restrito) implementados; ainda não integrados à interface e nenhum comando remoto é enviado.
+- ADB legado não cifra o tráfego após autenticação; a integração futura só deverá ser usada em LAN confiável.
 - A compatibilidade dos dispositivos encontrados ainda não foi validada em aparelhos reais.
