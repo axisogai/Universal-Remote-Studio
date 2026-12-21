@@ -6,6 +6,7 @@ enum class CapabilityStage(val label: String) {
     DETAILS_READ("Informações consultáveis"),
     PAIRING_REQUIRED("Pareamento/autorização necessário"),
     CONTROL_NOT_IMPLEMENTED("Controle ainda não implementado"),
+    CONTROL_IMPLEMENTED_UNVERIFIED("Controle implementado; validação física pendente"),
     CONTROL_READY("Controle validado")
 }
 
@@ -23,16 +24,16 @@ object CapabilityRegistry {
         return when {
             "roku:ecp" in signature || "urn:roku-com:device:player" in signature ->
                 DeviceCapabilitySummary(
-                    CapabilityStage.DETAILS_READ,
-                    listOf("Consultar informações básicas do dispositivo (somente leitura)"),
-                    listOf("Dispositivo acessível na rede local", "Confirmação explícita antes da consulta"),
-                    listOf("Teclas e navegação ainda não implementadas", "Controle ECP depende da opção de controle por aplicativos móveis no Roku")
+                    CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,
+                    listOf("Consultar informações básicas do dispositivo", "Enviar teclas ECP predefinidas após ativação explícita do controle"),
+                    listOf("Dispositivo acessível na rede local", "Ativar controle na interface", "“Control by mobile apps” habilitado no Roku"),
+                    listOf("Controle ainda não validado em aparelho físico", "O app não altera a configuração do Roku nem oferece comandos arbitrários")
                 )
             device.dialDescription?.isAmazonFireTv == true || "_amzn-wplay._tcp" in signature || "whisperplay" in signature ||
                 "amazon fire tv" in signature || "fire tv stick" in signature ->
                 DeviceCapabilitySummary(
-                    CapabilityStage.CONTROL_NOT_IMPLEMENTED,
-                    listOf("Descoberta Amazon Fire TV por mDNS _amzn-wplay e SSDP DIAL", "Leitura da descrição DIAL para fabricante e modelo quando disponível", "Handshake ADB CNXN/AUTH implementado, ainda sem integração à interface"),
+                    CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,
+                    listOf("Descoberta Amazon Fire TV por mDNS _amzn-wplay e SSDP DIAL", "Leitura da descrição DIAL para fabricante e modelo quando disponível", "Conexão ADB autorizada e controle por teclas predefinidas na interface"),
                     listOf("Fire TV e celular na mesma rede local", "Para a futura conexão ADB: ADB Debugging ativado pelo usuário e aprovação da chave RSA na TV"),
                     listOf("DIAL permite descobrir e iniciar somente apps compatíveis; não é controle genérico dos menus", "Conexão ADB e identidade ainda não integradas à interface; nenhum comando remoto é enviado", "ADB legado não cifra o tráfego após autenticação; usar somente em LAN confiável", "A conexão ADB documentada para Fire TV usa TCP autenticado por RSA; não exige pareamento por PIN/TLS do Wireless Debugging Android")
                 )

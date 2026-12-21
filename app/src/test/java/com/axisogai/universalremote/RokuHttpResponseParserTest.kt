@@ -20,6 +20,22 @@ class RokuHttpResponseParserTest {
     }
 
     @Test
+    fun acceptsSuccessfulKeypressResponseWithoutBody() {
+        assertEquals(200, RokuHttpResponseParser.requireSuccessfulStatus(
+            "HTTP/1.1 200 OK\r\nContent-Length: 0\r\n\r\n"
+        ))
+    }
+
+    @Test
+    fun rejectsNonSuccessKeypressStatus() {
+        assertThrows(IllegalArgumentException::class.java) {
+            RokuHttpResponseParser.requireSuccessfulStatus(
+                "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n"
+            )
+        }
+    }
+
+    @Test
     fun rejectsNonSuccessStatus() {
         assertThrows(IllegalArgumentException::class.java) {
             RokuHttpResponseParser.requireSuccessfulBody(

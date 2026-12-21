@@ -23,9 +23,29 @@ data class RokuDeviceInfo(
 /**
  * Read-only Roku ECP probe. It contacts only the numeric IPv4 address supplied
  * by the SSDP discovery result, on TCP 8060, and requests one fixed endpoint.
- * No redirects, credentials, arbitrary paths, or control commands are used.
+ * No redirects, credentials, arbitrary paths, or free-form control commands are used.
  */
 class RokuEcpClient {
+    /** Sends one fixed ECP keypress selected from the closed key enum. */
+    fun sendKeypress(host: String, key: RokuEcpKey) {
+        val address = parseAllowedIpv4(host)
+        Socket().use { socket ->
+            socket.connect(java.net.InetSocketAddress(address, ECP_PORT), CONNECT_TIMEOUT_MS)
+            socket.soTimeout = READ_TIMEOUT_MS
+            socket.getOutputStream().apply {
+                write(
+                    ("POST /keypress/${key.endpoint} HTTP/1.1\r\n" +
+                        "Host: $host:$ECP_PORT\r\n" +
+                        "Content-Length: 0\r\n" +
+                        "Connection: close\r\n\r\n")
+                        .toByteArray(StandardCharsets.US_ASCII)
+                )
+                flush()
+            }
+            RokuHttpResponseParser.requireSuccessfulStatus(readBounded(socket.getInputStream()))
+        }
+    }
+
     fun queryDeviceInfo(host: String): RokuDeviceInfo {
         val address = parseAllowedIpv4(host)
         Socket().use { socket ->

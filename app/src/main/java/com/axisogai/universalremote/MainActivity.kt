@@ -56,12 +56,31 @@ class MainActivity : ComponentActivity() {
             val devices by discovery.devices.collectAsState()
             val scanning by discovery.scanning.collectAsState()
             var pendingRoku by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var pendingRokuControl by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var rokuControlDevice by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var rokuBusy by remember { mutableStateOf(false) }
+            var rokuKeyBusy by remember { mutableStateOf(false) }
             var rokuResult by remember { mutableStateOf<String?>(null) }
             var pendingFireTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
             var fireTvKeyBusy by remember { mutableStateOf(false) }
+
+            fun sendRokuKey(device: DiscoveredDevice, key: RokuEcpKey) {
+                if (rokuKeyBusy) return
+                val host = device.host ?: return
+                rokuKeyBusy = true
+                lifecycleScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) { RokuEcpClient().sendKeypress(host, key) }
+                    }
+                    rokuResult = result.fold(
+                        onSuccess = { "Tecla ${key.endpoint} enviada ao Roku em $host." },
+                        onFailure = { "Falha ao enviar tecla ao Roku: ${it.message ?: "erro de comunicação"}. Verifique a rede e a opção de controle por aplicativos móveis." }
+                    )
+                    rokuKeyBusy = false
+                }
+            }
 
             fun sendFireTvKey(key: FireTvRemoteKey) {
                 val connection = activeFireTvConnection
@@ -129,6 +148,47 @@ class MainActivity : ComponentActivity() {
                                 shape = MaterialTheme.shapes.medium
                             ) {
                                 Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        rokuControlDevice?.let { roku ->
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Controle Roku • ${roku.name}", style = MaterialTheme.typography.titleMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.UP) }, enabled = !rokuKeyBusy) { Text("↑") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.LEFT) }, enabled = !rokuKeyBusy) { Text("←") }
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.SELECT) }, enabled = !rokuKeyBusy) { Text("OK") }
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.RIGHT) }, enabled = !rokuKeyBusy) { Text("→") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.DOWN) }, enabled = !rokuKeyBusy) { Text("↓") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.BACK) }, enabled = !rokuKeyBusy) { Text("Voltar") }
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.HOME) }, enabled = !rokuKeyBusy) { Text("Início") }
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.INFO) }, enabled = !rokuKeyBusy) { Text("Info") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.REV) }, enabled = !rokuKeyBusy) { Text("⏪") }
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.PLAY) }, enabled = !rokuKeyBusy) { Text("▶") }
+                                        Button(onClick = { sendRokuKey(roku, RokuEcpKey.FWD) }, enabled = !rokuKeyBusy) { Text("⏩") }
+                                    }
+                                    Button(onClick = { sendRokuKey(roku, RokuEcpKey.INSTANT_REPLAY) }, enabled = !rokuKeyBusy) { Text("Repetição instantânea") }
+                                    TextButton(onClick = { rokuControlDevice = null }) { Text("Fechar controle Roku") }
+                                    Text(
+                                        "Se as teclas não responderem, habilite “Control by mobile apps” nas configurações de rede do Roku. O app não altera essa opção.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
                         if (connectedFireTvHost != null) {
@@ -225,11 +285,15 @@ class MainActivity : ComponentActivity() {
                                             val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
                                                 device.serviceType.contains("roku:ecp", ignoreCase = true)
                                             if (isRoku && !device.host.isNullOrBlank()) {
-                                                Button(
-                                                    onClick = { pendingRoku = device },
-                                                    enabled = !rokuBusy
-                                                ) {
-                                                    Text("Verificar informações do Roku")
+                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                    Button(
+                                                        onClick = { pendingRoku = device },
+                                                        enabled = !rokuBusy
+                                                    ) { Text("Verificar informações") }
+                                                    Button(
+                                                        onClick = { pendingRokuControl = device },
+                                                        enabled = !rokuKeyBusy && rokuControlDevice?.host != device.host
+                                                    ) { Text(if (rokuControlDevice?.host == device.host) "Controle ativo" else "Ativar controle Roku") }
                                                 }
                                             }
                                             val isFireTv = assessment.ecosystem?.contains("Amazon Fire TV", ignoreCase = true) == true ||
@@ -303,6 +367,28 @@ class MainActivity : ComponentActivity() {
                     },
                     dismissButton = {
                         TextButton(onClick = { pendingFireTv = null }, enabled = !fireTvBusy) { Text("Cancelar") }
+                    }
+                )
+            }
+
+            pendingRokuControl?.let { device ->
+                AlertDialog(
+                    onDismissRequest = { pendingRokuControl = null },
+                    title = { Text("Ativar controle deste Roku?") },
+                    text = {
+                        Text(
+                            "Você autorizou o app a enviar teclas ECP ao dispositivo ${device.name} (${device.host}) na rede local. O app enviará somente teclas predefinidas, sem texto livre. No Roku, “Control by mobile apps” precisa estar habilitado; no Roku OS 14.1 ou posterior, essa opção é necessária para comandos de controle. O app não altera essa configuração."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            rokuControlDevice = device
+                            pendingRokuControl = null
+                            rokuResult = "Controle local ativado para ${device.name}. Nenhuma tecla foi enviada ainda."
+                        }) { Text("Ativar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingRokuControl = null }) { Text("Cancelar") }
                     }
                 )
             }

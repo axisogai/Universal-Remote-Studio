@@ -11,6 +11,7 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 - A resposta XML é analisada com processamento de DTD/documento desativado. A consulta não envia comandos de controle nem credenciais.
 - A implementação ainda precisa ser validada em Roku físico; uma falha de consulta não significa necessariamente incompatibilidade, pois o aparelho pode estar isolado, desligado ou não aceitar conexões ECP.
 - Comandos de teclas dependem de "Control by mobile apps" estar habilitado; no Roku OS 14.1+, a configuração é exigida para os comandos ECP de controle remoto indicados pela Roku.
+- O cliente ECP envia POST `/keypress/{key}` somente para uma enumeração fechada de teclas comuns (direcional, seleção, voltar, início, informação e mídia), após ativação explícita do controle na interface. Não há texto livre nem alteração automática das configurações do Roku.
 - O app deve mostrar instruções de ativação e pedir autorização explícita antes de enviar comandos. Não habilitar Developer Mode nem contornar autenticação.
 
 Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
@@ -34,7 +35,7 @@ Fontes oficiais:
 - https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device
 
 ## Estado por capacidade (implementação atual)
-- Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
+- Roku: consulta somente leitura e envio de teclas ECP predefinidas integrados; validação em aparelho físico ainda pendente.
 - Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão integrada; canal de teclas restritas e interface do controle implementados; validação física ainda pendente.
 - Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
