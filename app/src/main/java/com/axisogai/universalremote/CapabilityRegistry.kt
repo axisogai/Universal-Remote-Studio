@@ -28,12 +28,13 @@ object CapabilityRegistry {
                     listOf("Dispositivo acessível na rede local", "Confirmação explícita antes da consulta"),
                     listOf("Teclas e navegação ainda não implementadas", "Controle ECP depende da opção de controle por aplicativos móveis no Roku")
                 )
-            "whisperplay" in signature || "amazon fire tv" in signature || "fire tv stick" in signature ->
+            "_amzn-firetv._tcp" in signature || "whisperplay" in signature ||
+                "amazon fire tv" in signature || "fire tv stick" in signature ->
                 DeviceCapabilitySummary(
                     CapabilityStage.CONTROL_NOT_IMPLEMENTED,
-                    listOf("Descoberta Amazon Fire TV/DIAL"),
+                    listOf("Descoberta Amazon Fire TV por mDNS/SSDP DIAL"),
                     listOf("Fire TV e celular na mesma rede local"),
-                    listOf("DIAL permite descobrir e iniciar somente apps compatíveis; não é controle genérico dos menus", "Controle remoto completo ainda não implementado", "ADB exige depuração ativada no Fire TV e autorização explícita na tela do aparelho")
+                    listOf("DIAL permite descobrir e iniciar somente apps compatíveis; não é controle genérico dos menus", "Controle remoto completo ainda não implementado", "O pareamento nativo por PIN e o transporte HTTPS ainda precisam ser implementados")
                 )
             "urn:dial-multiscreen-org:service:dial" in signature ->
                 DeviceCapabilitySummary(
