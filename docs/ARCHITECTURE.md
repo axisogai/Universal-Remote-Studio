@@ -19,11 +19,11 @@
 ## Estado implementado
 - Estrutura Android nativa em Kotlin + Jetpack Compose.
 - Descoberta mDNS dos serviços Google Cast, Android TV Remote, AirPlay e RAOP.
-- Descoberta SSDP com janela limitada, timeout, deduplicação por USN e buscas ssdp:all + roku:ecp.
+- Descoberta SSDP com janela limitada, timeout, deduplicação por USN e buscas ssdp:all + roku:ecp. O parser rejeita status HTTP fora do formato esperado, cabeçalhos malformados/dobrados/duplicados e respostas acima de 8 KiB.
 - Classificação conservadora para Google Cast, Android TV/Google TV, AirPlay, RAOP, Roku ECP, UPnP MediaRenderer/MediaServer e gateway.
 - A interface exibe categoria, ecossistema quando sustentado pelo anúncio e estado de compatibilidade "Não verificada".
 - O CapabilityRegistry descreve separadamente o estágio de cada família, recursos disponíveis, requisitos e limitações; descoberta nunca libera comandos.
-- Testes unitários cobrem parser SSDP e classificações representativas.
+- Testes unitários cobrem parser SSDP (incluindo status ambíguo, cabeçalhos duplicados/malformados e tamanho excessivo), parser HTTP Roku e classificações representativas.
 - A varredura pode ser iniciada e interrompida pela interface.
 - O aplicativo não consulta o endereço LOCATION anunciado pelo SSDP. A primeira consulta Roku usa somente o IP privado numérico recebido como origem da resposta SSDP, porta TCP 8060 e o endpoint fixo `/query/device-info`.
 - A consulta Roku é iniciada somente após o usuário tocar no botão do dispositivo e confirmar o diálogo; usa timeout curto, limite de resposta, sem redirecionamentos, credenciais ou comandos de controle.
