@@ -20,6 +20,7 @@ internal class AndroidTvIdentityStore(context: Context) {
         "android_tv_remote_identity", Context.MODE_PRIVATE
     )
 
+    @Synchronized
     fun getOrCreateClientKeyPair(target: AndroidTvRemoteTarget): KeyPair {
         val alias = aliasFor(target)
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
@@ -51,6 +52,7 @@ internal class AndroidTvIdentityStore(context: Context) {
         return KeyPair(certificate.publicKey, privateKey)
     }
 
+    @Synchronized
     fun clientCertificate(target: AndroidTvRemoteTarget): X509Certificate {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
         return keyStore.getCertificate(aliasFor(target)) as? X509Certificate
@@ -60,10 +62,19 @@ internal class AndroidTvIdentityStore(context: Context) {
     fun pinnedServerFingerprint(target: AndroidTvRemoteTarget): ByteArray? =
         preferences.getString(pinKey(target), null)?.let(::decodeFingerprint)
 
+    fun isPinnedServerCertificate(
+        target: AndroidTvRemoteTarget,
+        certificate: X509Certificate
+    ): Boolean {
+        val expected = pinnedServerFingerprint(target) ?: return false
+        return MessageDigest.isEqual(expected, sha256(certificate.encoded))
+    }
+
     /**
      * Call only after the TV has acknowledged the Polo secret. Existing pins cannot be
      * silently replaced; a changed certificate requires the user to forget this identity.
      */
+    @Synchronized
     fun storeServerCertificateAfterSuccessfulPairing(
         target: AndroidTvRemoteTarget,
         certificate: X509Certificate
@@ -79,6 +90,7 @@ internal class AndroidTvIdentityStore(context: Context) {
         }
     }
 
+    @Synchronized
     fun forget(target: AndroidTvRemoteTarget) {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
         val alias = aliasFor(target)
