@@ -23,7 +23,7 @@
 - Descoberta SSDP com timeout, deduplicação, alvos Roku ECP e DIAL; respostas e descrições são limitadas e validadas.
 - Classificação conservadora de Roku, Amazon Fire TV, Google Cast, Android TV/Google TV, AirPlay/RAOP e serviços UPnP.
 - CapabilityRegistry diferencia recursos, requisitos e limitações; encontrar um serviço não libera comandos.
-- Android TV Remote v2: endpoint candidato validado somente quando a descoberta anuncia `_androidtvremote2._tcp.`, IPv4 RFC1918 e porta remota 6466; porta de pareamento documentada 6467. Ainda sem handshake TLS/protobuf ou envio de comandos.
+- Android TV Remote v2: endpoint candidato validado somente quando a descoberta anuncia `_androidtvremote2._tcp.`, IPv4 RFC1918 e porta remota 6466; porta de pareamento documentada 6467. O codec de framing protobuf por varint aceita mensagens de 1 a 65.536 bytes e rejeita truncamento/overflow; ainda sem handshake TLS, schema protobuf ou envio de comandos.
 - Roku ECP: consulta somente leitura em `/query/device-info` e envio de teclas predefinidas via POST `/keypress/{key}` após ativação explícita do controle. Destino é o IPv4 privado que originou a resposta SSDP, porta fixa 8060, com timeout e limite de resposta.
 - Fire TV: descoberta SSDP DIAL/mDNS e leitura limitada da descrição DIAL, restrita ao endereço IPv4 privado de origem.
 - Fire TV ADB: política de destino limitada a IPv4 privado RFC1918 e portas TCP 5555–5585; nenhuma varredura de portas.
@@ -51,5 +51,5 @@
 2. Acrescentar cancelamento seguro da conexão ADB e uma ação explícita para esquecer a identidade RSA.
 3. Validar handshake e comandos em Fire TV físico antes de declarar compatibilidade.
 4. Validar consulta e comandos Roku em aparelho físico.
-5. Implementar Android TV Remote v2 com TLS, certificados de cliente protegidos, protobuf delimitado por varint, pareamento por código na TV e sessão remota separada; adicionar testes de protocolo antes de habilitar qualquer comando.
+5. Implementar Android TV Remote v2 com TLS, certificados de cliente protegidos, schema protobuf, pareamento por código na TV e sessão remota separada; o framing por varint e seus limites já têm testes unitários.
 6. Adicionar descoberta Bluetooth e fluxo de permissões de rede local do Android 17.
