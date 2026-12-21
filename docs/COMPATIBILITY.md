@@ -16,7 +16,7 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 
 ## Amazon Fire TV / Fire TV Stick
-- Descoberta: mDNS consulta o serviço `_amzn-fireTv._tcp.` e SSDP envia M-SEARCH com o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
+- Descoberta: mDNS consulta o serviço `_amzn-wplay._tcp.` e SSDP envia M-SEARCH com o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
 - Amazon documenta que Fire TV implementa DIAL por meio do serviço Whisperplay. Uma resposta DIAL genérica, porém, não prova que o equipamento seja Fire TV; a classificação permanece conservadora até haver assinatura Amazon/Whisperplay confiável.
 - DIAL permite descobrir e iniciar aplicativos compatíveis na mesma rede. Não é protocolo de streaming de tela e não oferece navegação universal dos menus do Fire TV.
 - Controle remoto completo ainda não implementado.
