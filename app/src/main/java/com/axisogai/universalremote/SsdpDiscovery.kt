@@ -63,19 +63,8 @@ class SsdpDiscovery(context: Context) {
                     val response = String(
                         packet.data, packet.offset, packet.length, StandardCharsets.ISO_8859_1
                     )
-                    if (!response.lineSequence().firstOrNull().orEmpty().startsWith("HTTP/1.1 200")) continue
-                    val headers = parseHeaders(response)
-                    val st = headers["st"] ?: continue
-                    val usn = headers["usn"] ?: "${source.hostAddress}|$st"
-                    val server = headers["server"].orEmpty()
-                    onDevice(
-                        DiscoveredDevice(
-                            id = "ssdp:$usn",
-                            name = server.ifBlank { "Dispositivo UPnP" },
-                            serviceType = "SSDP • $st",
-                            host = source.hostAddress
-                        )
-                    )
+                    val device = parseSsdpDevice(response, source.hostAddress ?: continue) ?: continue
+                    onDevice(device)
                 } catch (_: SocketTimeoutException) {
                     // Recheck the bounded discovery deadline.
                 }
@@ -121,17 +110,6 @@ class SsdpDiscovery(context: Context) {
         }
     }
 
-    private fun parseHeaders(response: String): Map<String, String> =
-        response.lineSequence()
-            .drop(1)
-            .mapNotNull { line ->
-                val separator = line.indexOf(':')
-                if (separator <= 0) null
-                else line.substring(0, separator).trim().lowercase() to
-                    line.substring(separator + 1).trim()
-            }
-            .toMap()
-
     private fun isPrivateOrLocalAddress(address: InetAddress): Boolean =
         address.isSiteLocalAddress || address.isLinkLocalAddress || address.isLoopbackAddress
 
@@ -143,4 +121,28 @@ class SsdpDiscovery(context: Context) {
         private const val DISCOVERY_WINDOW_MS = 7_000L
         private const val MAX_RESPONSE_BYTES = 8 * 1024
     }
+}
+
+/** Parses one SSDP response without trusting it as a device identity. */
+internal fun parseSsdpDevice(response: String, sourceAddress: String): DiscoveredDevice? {
+    if (!response.lineSequence().firstOrNull().orEmpty().startsWith("HTTP/1.1 200")) return null
+
+    val headers = response.lineSequence()
+        .drop(1)
+        .mapNotNull { line ->
+            val separator = line.indexOf(':')
+            if (separator <= 0) null
+            else line.substring(0, separator).trim().lowercase() to
+                line.substring(separator + 1).trim()
+        }
+        .toMap()
+
+    val serviceType = headers["st"] ?: return null
+    val uniqueServiceName = headers["usn"] ?: "$sourceAddress|$serviceType"
+    return DiscoveredDevice(
+        id = "ssdp:$uniqueServiceName",
+        name = headers["server"].orEmpty().ifBlank { "Dispositivo UPnP" },
+        serviceType = "SSDP • $serviceType",
+        host = sourceAddress
+    )
 }
