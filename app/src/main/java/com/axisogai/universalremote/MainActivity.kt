@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
     private lateinit var fireTvService: FireTvAdbConnectionService
     private var activeFireTvConnection: FireTvAdbConnection? = null
+    private var connectedFireTvHost by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -59,7 +60,6 @@ class MainActivity : ComponentActivity() {
             var pendingFireTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
-            var connectedFireTvHost by remember { mutableStateOf<String?>(null) }
 
             RemoteStudioTheme {
                 Scaffold(
@@ -273,6 +273,7 @@ class MainActivity : ComponentActivity() {
         if (::discovery.isInitialized) discovery.stopDiscovery()
         activeFireTvConnection?.close()
         activeFireTvConnection = null
+        connectedFireTvHost = null
         super.onStop()
     }
 
@@ -280,6 +281,7 @@ class MainActivity : ComponentActivity() {
         if (::discovery.isInitialized) discovery.close()
         activeFireTvConnection?.close()
         activeFireTvConnection = null
+        connectedFireTvHost = null
         super.onDestroy()
     }
 }

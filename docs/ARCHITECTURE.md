@@ -31,7 +31,8 @@
 - Fire TV ADB packet codec: cabeçalho ADB de 24 bytes, little-endian, validação de magic/checksum e limite de payload de 1 MiB.
 - Fire TV ADB handshake: negociação CNXN/AUTH limitada, envia uma assinatura para o primeiro token e a chave pública após novo desafio; rejeita ciclos adicionais e pacotes inesperados. Testes unitários cobrem os caminhos principais.
 - Fire TV ADB TCP client: conecta somente ao destino privado/porta permitida informado pela camada chamadora, com timeout de conexão/leitura e fecha o socket em caso de falha. Retorna uma conexão após CNXN.
-- A conexão TCP e o handshake ainda não estão ligados à interface nem ao armazenamento de identidade; nenhum comando ADB de controle é enviado.
+- Fire TV ADB shell channel: abre somente serviços `shell:` gerados a partir de `FireTvRemoteKey`, valida IDs de fluxo e sequência OPEN/OKAY/WRTE/CLSE, confirma dados recebidos e não expõe shell livre. O canal legado não fornece exit code estruturado; a confirmação de envio não equivale a validação física da tecla.
+- A UI oferece conexão explícita, desconexão e fecha a conexão quando a Activity deixa o primeiro plano; o estado visual é limpo junto com o socket.
 - O transporte ADB legado não cifra os dados após autenticação. Só deve ser usado em uma LAN confiável.
 - Target Android permanece API 36; antes de elevar para API 37, implementar `ACCESS_LOCAL_NETWORK`.
 
@@ -47,8 +48,7 @@
 ## Próximas etapas
 1. Ligar o transporte ADB à identidade cifrada no Android Keystore, com seleção e confirmação explícitas do Fire TV.
 2. Implementar desconexão, cancelamento e esquecimento da identidade.
-3. Implementar apenas um canal shell não interativo com enum de teclas fixas; não expor shell livre.
-4. Validar handshake e comandos em Fire TV físico antes de declarar compatibilidade.
-5. Implementar comandos Roku após autorização e testar em hardware.
-6. Integrar Google Cast Sender e Android TV Remote com seus respectivos fluxos de autorização.
-7. Adicionar descoberta Bluetooth e fluxo de permissões de rede local do Android 17.
+3. Integrar controles Fire TV à interface e testar handshake/comandos em Fire TV físico antes de declarar compatibilidade.
+4. Implementar comandos Roku após autorização e testar em hardware.
+5. Integrar Google Cast Sender e Android TV Remote com seus respectivos fluxos de autorização.
+6. Adicionar descoberta Bluetooth e fluxo de permissões de rede local do Android 17.

@@ -38,8 +38,20 @@ internal class FireTvAdbConnection internal constructor(
     val peerMaxDataBytes: Int,
     val peerBanner: String
 ) : Closeable {
+    private val shellChannel = FireTvAdbShellChannel(
+        socket.getInputStream(),
+        socket.getOutputStream(),
+        peerMaxDataBytes
+    )
+
     val isConnected: Boolean
         get() = socket.isConnected && !socket.isClosed
+
+    /** Sends one key from the closed remote-key enum; no arbitrary shell text is accepted. */
+    fun sendKey(key: FireTvRemoteKey) {
+        check(isConnected) { "ADB connection is closed." }
+        shellChannel.sendKey(key)
+    }
 
     override fun close() {
         socket.close()
