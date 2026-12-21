@@ -36,7 +36,7 @@ Fontes oficiais:
 
 ## Estado por capacidade (implementação atual)
 - Roku: consulta somente leitura e envio de teclas ECP predefinidas integrados; validação em aparelho físico ainda pendente.
-- Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão integrada; canal de teclas restritas e interface do controle implementados; validação física ainda pendente.
+- Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão e controle com teclas restritas integrados; validação física ainda pendente.
 - Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
