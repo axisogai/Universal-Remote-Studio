@@ -21,7 +21,7 @@ internal object AndroidTvRemoteTargetPolicy {
     fun fromDiscovered(device: DiscoveredDevice): AndroidTvRemoteTarget? {
         if (!device.serviceType.contains("_androidtvremote2._tcp", ignoreCase = true)) return null
         val host = device.host ?: return null
-        if (!isPrivateIpv4(host)) return null
+        if (!isAllowedHost(host)) return null
         if (device.servicePort != AndroidTvRemoteTarget.REMOTE_PORT) return null
         return AndroidTvRemoteTarget(host, device.servicePort)
     }
