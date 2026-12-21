@@ -32,7 +32,7 @@ data class DiscoveredDevice(
 class NetworkDiscovery(context: Context) {
     private val appContext = context.applicationContext
     private val nsd = appContext.getSystemService(Context.NSD_SERVICE) as NsdManager
-    private val ssdp = SsdpDiscovery(appContext)
+    private val ssdp = SsdpDiscovery()
     private val wifiManager = appContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
     private var multicastLock: WifiManager.MulticastLock? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -149,10 +149,13 @@ class NetworkDiscovery(context: Context) {
     }
 
     private fun acquireMulticastLockIfNeeded() {
-        val android13NeedsManualLock = Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU &&
-            SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) < 7
-        if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU || !android13NeedsManualLock &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return
+        val needsManualLock = when {
+            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> true
+            Build.VERSION.SDK_INT == Build.VERSION_CODES.TIRAMISU ->
+                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.TIRAMISU) < 7
+            else -> false
+        }
+        if (!needsManualLock) return
         if (multicastLock?.isHeld == true) return
         try {
             multicastLock = wifiManager.createMulticastLock("UniversalRemoteStudio:mDNS").apply {
