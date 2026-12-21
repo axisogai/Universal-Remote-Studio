@@ -34,6 +34,25 @@ class DeviceClassifierTest {
     }
 
     @Test
+    fun identifiesAmazonFireTvOnlyWhenAmazonSignatureIsPresent() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("5", "Whisperplay", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.6")
+        )
+        assertEquals(DeviceCategory.STREAMING, result.category)
+        assertEquals("Amazon Fire TV", result.ecosystem)
+    }
+
+    @Test
+    fun keepsGenericDialFromBeingMisidentifiedAsFireTv() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("6", "UPnP/1.0", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.7")
+        )
+        assertEquals(DeviceCategory.STREAMING, result.category)
+        assertEquals("DIAL (Fire TV possível)", result.ecosystem)
+        assertEquals("Não verificada", result.compatibility)
+    }
+
+    @Test
     fun unknownServiceDoesNotGuessBrandOrCategory() {
         val result = DeviceClassifier.assess(
             DiscoveredDevice("4", "Unknown", "SSDP • ssdp:all", "192.168.1.5")
