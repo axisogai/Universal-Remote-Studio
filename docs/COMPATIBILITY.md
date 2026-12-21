@@ -37,14 +37,14 @@ Fontes oficiais:
 ## Estado por capacidade (implementação atual)
 - Roku: consulta somente leitura e envio de teclas ECP predefinidas integrados; validação em aparelho físico ainda pendente.
 - Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão e controle com teclas restritas integrados; validação física ainda pendente.
-- Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
+- Google Cast: descoberta, seleção de receptor e sessão CAF integradas; controles de mídia e volume/mudo disponíveis quando o receptor oferece os recursos; validação física pendente.
 - Android TV/Google TV: descoberta, pareamento Remote v2 com PIN temporário, identidade RSA no Android Keystore, pinning do certificado da TV e sessão TLS com comandos predefinidos integrados; validação física ainda pendente.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
 
 ## Google Cast
-- Descoberta: serviço DNS-SD `_googlecast._tcp.` é uma indicação inicial, não autorização.
-- Controle futuro: integrar o Google Cast Android Sender SDK. O SDK gerencia descoberta e sessões de transmissão; não presumir que seja um controle remoto genérico para todos os menus da TV.
-- A interface deve separar transmitir mídia de navegar/operar o sistema da TV.
+- Descoberta: serviço DNS-SD `_googlecast._tcp.` é uma indicação inicial, não autorização. A seleção e o ciclo de vida das sessões são gerenciados pelo Google Cast Android Sender SDK (CAF).
+- O painel usa o Default Media Receiver oficial e oferece comandos de mídia quando a sessão expõe `RemoteMediaClient`; volume e mudo atuam no dispositivo Cast.
+- A integração não é um controle remoto genérico: não oferece navegação nem acesso aos menus do sistema da TV. Consulte a seção “Integração Google Cast (CAF)” abaixo para os detalhes e limitações.
 
 Fontes oficiais:
 - https://developers.google.com/cast/docs/android_sender
