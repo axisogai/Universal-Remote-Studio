@@ -1,6 +1,5 @@
 package com.axisogai.universalremote
 
-import android.content.Context
 import android.util.Log
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -18,8 +17,7 @@ import java.nio.charset.StandardCharsets
  * sender address and advertised service identifiers; it does not fetch LOCATION
  * URLs or send control commands.
  */
-class SsdpDiscovery(context: Context) {
-    private val appContext = context.applicationContext
+class SsdpDiscovery {
     @Volatile
     private var activeSocket: DatagramSocket? = null
 
