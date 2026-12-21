@@ -247,8 +247,7 @@ class MainActivity : ComponentActivity() {
                             style = MaterialTheme.typography.bodyMedium
                         )
                         Button(
-                            onClick = { if (scanning) discovery.stopDiscovery() else discovery.startDiscovery() },                            modifier = Modifier.fillMaxWidth()
-                        ) {
+                            onClick = { if (scanning) discovery.stopDiscovery() else discovery.startDiscovery() },                            modifier = Modifier.fillMaxWidth()                        ) {
                             if (scanning) CircularProgressIndicator()
                             else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
                             Spacer(Modifier.padding(4.dp))
@@ -497,8 +496,8 @@ class MainActivity : ComponentActivity() {
                                             capabilities.requirements.forEach { item -> Text("Requisito: $item", style = MaterialTheme.typography.bodySmall) }
                                             capabilities.limitations.forEach { item -> Text("Limitação: $item", style = MaterialTheme.typography.bodySmall) }
 
-                                            val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)                                            if (androidTvTarget != null) {
-                                                val paired = remember(androidTvIdentityRevision, androidTvTarget) {
+                                            val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
+                                            if (androidTvTarget != null) {                                                val paired = remember(androidTvIdentityRevision, androidTvTarget) {
                                                     androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
                                                 }
                                                 Button(
@@ -747,8 +746,7 @@ class MainActivity : ComponentActivity() {
                     confirmButton = {
                         TextButton(
                             enabled = !fireTvBusy && !fireTvKeyBusy,                            onClick = {
-                                pendingForgetFireTvIdentity = false
-                                fireTvBusy = true
+                                pendingForgetFireTvIdentity = false                                fireTvBusy = true
                                 lifecycleScope.launch {
                                     runCatching {
                                         withContext(Dispatchers.IO) {

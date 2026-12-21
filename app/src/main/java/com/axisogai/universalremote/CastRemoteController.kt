@@ -72,15 +72,15 @@ internal class CastRemoteController(private val castContext: CastContext) {
     }
 
     private val sessionListener = object : SessionManagerListener<CastSession> {
-        override fun onSessionStarting(session: CastSession?) = Unit
-        override fun onSessionStarted(session: CastSession?, sessionId: String) = attach(session)
-        override fun onSessionStartFailed(session: CastSession?, error: Int) = attach(null)
-        override fun onSessionSuspended(session: CastSession?, reason: Int) = attach(session, suspended = true)
-        override fun onSessionResuming(session: CastSession?, sessionId: String) = Unit
-        override fun onSessionResumed(session: CastSession?, wasSuspended: Boolean) = attach(session)
-        override fun onSessionResumeFailed(session: CastSession?, error: Int) = attach(null)
-        override fun onSessionEnding(session: CastSession?) = Unit
-        override fun onSessionEnded(session: CastSession?, error: Int) = attach(null)
+        override fun onSessionStarting(session: CastSession) = Unit
+        override fun onSessionStarted(session: CastSession, sessionId: String) = attach(session)
+        override fun onSessionStartFailed(session: CastSession, error: Int) = attach(null)
+        override fun onSessionSuspended(session: CastSession, reason: Int) = attach(session, suspended = true)
+        override fun onSessionResuming(session: CastSession, sessionId: String) = Unit
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = attach(session)
+        override fun onSessionResumeFailed(session: CastSession, error: Int) = attach(null)
+        override fun onSessionEnding(session: CastSession) = Unit
+        override fun onSessionEnded(session: CastSession, error: Int) = attach(null)
     }
 
     fun start() {
