@@ -62,11 +62,13 @@ internal class AndroidTvRemoteTlsClient(
                 when (incoming) {
                     is AndroidTvRemoteMessageCodec.Incoming.Configure -> {
                         require(activeFeatures == null) { "Duplicate Android TV remote configuration" }
-                        activeFeatures = incoming.features and AndroidTvRemoteMessageCodec.CLIENT_FEATURES
-                        require((activeFeatures and AndroidTvRemoteMessageCodec.FEATURE_KEY) != 0L) {
+                        val negotiatedFeatures =
+                            incoming.features and AndroidTvRemoteMessageCodec.CLIENT_FEATURES
+                        activeFeatures = negotiatedFeatures
+                        require((negotiatedFeatures and AndroidTvRemoteMessageCodec.FEATURE_KEY) != 0L) {
                             "This Android TV does not advertise key injection support"
                         }
-                        writeFrame(tls, AndroidTvRemoteMessageCodec.configureResponse(activeFeatures))
+                        writeFrame(tls, AndroidTvRemoteMessageCodec.configureResponse(negotiatedFeatures))
                     }
                     AndroidTvRemoteMessageCodec.Incoming.SetActive -> {
                         val features = activeFeatures

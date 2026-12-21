@@ -57,7 +57,7 @@ class AndroidTvRemoteMessageCodecTest {
         )
         assertTrue(encoded.isNotEmpty())
         assertEquals(
-            AndroidTvRemoteMessageCodec.Incoming.Other,
+            AndroidTvRemoteMessageCodec.Incoming.Configure(AndroidTvRemoteMessageCodec.CLIENT_FEATURES),
             AndroidTvRemoteMessageCodec.decode(encoded)
         )
     }
