@@ -118,7 +118,8 @@ internal fun parseSsdpDevice(response: String, sourceAddress: String): Discovere
         id = "ssdp:$uniqueServiceName",
         name = headers["server"].orEmpty().ifBlank { "Dispositivo UPnP" },
         serviceType = "SSDP • $serviceType",
-        host = sourceAddress
+        host = sourceAddress,
+        dialLocation = headers["location"]?.takeIf { serviceType.equals("urn:dial-multiscreen-org:service:dial:1", true) }
     )
 }
 
