@@ -23,6 +23,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -45,6 +46,11 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
     private lateinit var fireTvService: FireTvAdbConnectionService
+    private lateinit var androidTvIdentityStore: AndroidTvIdentityStore
+    private var activeAndroidTvConnection: AndroidTvRemoteTlsClient.Connection? = null
+    private var connectedAndroidTvHost by mutableStateOf<String?>(null)
+    private var pendingAndroidTvPairing: AndroidTvPairingTlsClient.PendingPairing? = null
+    private var pendingAndroidTvTarget: AndroidTvRemoteTarget? = null
     private var activeFireTvConnection: FireTvAdbConnection? = null
     private var connectedFireTvHost by mutableStateOf<String?>(null)
 
@@ -52,6 +58,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         discovery = NetworkDiscovery(this)
         fireTvService = FireTvAdbConnectionService(applicationContext)
+        androidTvIdentityStore = AndroidTvIdentityStore(applicationContext)
         setContent {
             val devices by discovery.devices.collectAsState()
             val scanning by discovery.scanning.collectAsState()
@@ -66,6 +73,104 @@ class MainActivity : ComponentActivity() {
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
             var fireTvKeyBusy by remember { mutableStateOf(false) }
+            var pendingAndroidTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var androidTvBusy by remember { mutableStateOf(false) }
+            var androidTvKeyBusy by remember { mutableStateOf(false) }
+            var androidTvResult by remember { mutableStateOf<String?>(null) }
+            var androidTvPinDialog by remember { mutableStateOf(false) }
+            var androidTvPin by remember { mutableStateOf("") }
+
+
+            fun sendAndroidTvKey(key: AndroidTvRemoteKey) {
+                val connection = activeAndroidTvConnection
+                if (connection == null || !connection.isConnected) {
+                    connection?.close()
+                    activeAndroidTvConnection = null
+                    connectedAndroidTvHost = null
+                    androidTvResult = "A conexão Android TV foi encerrada. Conecte novamente."
+                    return
+                }
+                if (androidTvKeyBusy) return
+                androidTvKeyBusy = true
+                lifecycleScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) { connection.sendKey(key) }
+                    }
+                    result.fold(
+                        onSuccess = { androidTvResult = "Comando ${key.name} enviado ao Android TV." },
+                        onFailure = { error ->
+                            connection.close()
+                            if (activeAndroidTvConnection === connection) {
+                                activeAndroidTvConnection = null
+                                connectedAndroidTvHost = null
+                            }
+                            androidTvResult = "Falha no controle Android TV: ${error.message ?: "erro de comunicação"}."
+                        }
+                    )
+                    androidTvKeyBusy = false
+                }
+            }
+
+            fun startAndroidTvConnection(device: DiscoveredDevice) {
+                val target = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
+                if (target == null) {
+                    androidTvResult = "O serviço Android TV Remote não anunciou um endpoint compatível."
+                    return
+                }
+                if (connectedAndroidTvHost == target.host) {
+                    activeAndroidTvConnection?.close()
+                    activeAndroidTvConnection = null
+                    connectedAndroidTvHost = null
+                    androidTvResult = "Conexão com ${device.name} encerrada."
+                    return
+                }
+                androidTvBusy = true
+                lifecycleScope.launch {
+                    val paired = withContext(Dispatchers.IO) {
+                        androidTvIdentityStore.pinnedServerFingerprint(target) != null
+                    }
+                    if (paired) {
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                AndroidTvRemoteTlsClient(androidTvIdentityStore).connect(target)
+                            }
+                        }
+                        result.fold(
+                            onSuccess = { connection ->
+                                activeAndroidTvConnection?.close()
+                                activeAndroidTvConnection = connection
+                                connectedAndroidTvHost = target.host
+                                androidTvResult = "Conectado com segurança a ${device.name}."
+                            },
+                            onFailure = { error ->
+                                androidTvResult = "Não foi possível conectar ao Android TV: ${error.message ?: "erro de comunicação"}."
+                            }
+                        )
+                        androidTvBusy = false
+                    } else {
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) {
+                                AndroidTvPairingTlsClient(androidTvIdentityStore)
+                                    .beginPairing(target, "Universal Remote Studio")
+                            }
+                        }
+                        result.fold(
+                            onSuccess = { pending ->
+                                pendingAndroidTvPairing?.close()
+                                pendingAndroidTvPairing = pending
+                                pendingAndroidTvTarget = target
+                                androidTvPin = ""
+                                androidTvPinDialog = true
+                                androidTvResult = "A TV iniciou o pareamento. Digite no app o código hexadecimal exibido na tela da televisão."
+                            },
+                            onFailure = { error ->
+                                androidTvResult = "Não foi possível iniciar o pareamento: ${error.message ?: "erro de comunicação"}."
+                            }
+                        )
+                        androidTvBusy = false
+                    }
+                }
+            }
 
             fun sendRokuKey(device: DiscoveredDevice, key: RokuEcpKey) {
                 if (rokuKeyBusy) return
@@ -142,6 +247,15 @@ class MainActivity : ComponentActivity() {
                                 Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
                             }
                         }
+                        androidTvResult?.let {
+                            Surface(
+                                modifier = Modifier.fillMaxWidth(),
+                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                shape = MaterialTheme.shapes.medium
+                            ) {
+                                Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
                         rokuResult?.let {
                             Surface(
                                 modifier = Modifier.fillMaxWidth(),
@@ -192,6 +306,54 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         }
+
+                        if (connectedAndroidTvHost != null) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Controle Android TV / Google TV", style = MaterialTheme.typography.titleMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_UP) }, enabled = !androidTvKeyBusy) { Text("↑") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_LEFT) }, enabled = !androidTvKeyBusy) { Text("←") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_CENTER) }, enabled = !androidTvKeyBusy) { Text("OK") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_RIGHT) }, enabled = !androidTvKeyBusy) { Text("→") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_DOWN) }, enabled = !androidTvKeyBusy) { Text("↓") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.BACK) }, enabled = !androidTvKeyBusy) { Text("Voltar") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.HOME) }, enabled = !androidTvKeyBusy) { Text("Início") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.MENU) }, enabled = !androidTvKeyBusy) { Text("Menu") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.REWIND) }, enabled = !androidTvKeyBusy) { Text("⏪") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.PLAY_PAUSE) }, enabled = !androidTvKeyBusy) { Text("⏯") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.FAST_FORWARD) }, enabled = !androidTvKeyBusy) { Text("⏩") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_DOWN) }, enabled = !androidTvKeyBusy) { Text("Vol −") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.MUTE) }, enabled = !androidTvKeyBusy) { Text("Mudo") }
+                                        Button(onClick = { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_UP) }, enabled = !androidTvKeyBusy) { Text("Vol +") }
+                                    }
+                                    Button(onClick = {
+                                        activeAndroidTvConnection?.close()
+                                        activeAndroidTvConnection = null
+                                        connectedAndroidTvHost = null
+                                        androidTvResult = "Conexão Android TV encerrada."
+                                    }, enabled = !androidTvBusy && !androidTvKeyBusy) { Text("Desconectar Android TV") }
+                                }
+                            }
+                        }
+
                         if (connectedFireTvHost != null) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -288,6 +450,24 @@ class MainActivity : ComponentActivity() {
                                             capabilities.availableNow.forEach { item -> Text("Disponível: $item", style = MaterialTheme.typography.bodySmall) }
                                             capabilities.requirements.forEach { item -> Text("Requisito: $item", style = MaterialTheme.typography.bodySmall) }
                                             capabilities.limitations.forEach { item -> Text("Limitação: $item", style = MaterialTheme.typography.bodySmall) }
+
+                                            val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
+                                            if (androidTvTarget != null) {
+                                                val paired = androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
+                                                Button(
+                                                    onClick = { pendingAndroidTv = device },
+                                                    enabled = !androidTvBusy && !androidTvKeyBusy
+                                                ) {
+                                                    Text(
+                                                        when {
+                                                            connectedAndroidTvHost == androidTvTarget.host -> "Desconectar Android TV"
+                                                            paired -> "Conectar Android TV"
+                                                            else -> "Parear Android TV / Google TV"
+                                                        }
+                                                    )
+                                                }
+                                            }
+
                                             val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
                                                 device.serviceType.contains("roku:ecp", ignoreCase = true)
                                             if (isRoku && !device.host.isNullOrBlank()) {
@@ -325,6 +505,125 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+
+
+            pendingAndroidTv?.let { device ->
+                val target = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
+                val alreadyConnected = target != null && connectedAndroidTvHost == target.host
+                val alreadyPaired = target != null &&
+                    androidTvIdentityStore.pinnedServerFingerprint(target) != null
+                AlertDialog(
+                    onDismissRequest = { if (!androidTvBusy) pendingAndroidTv = null },
+                    title = { Text(if (alreadyConnected) "Desconectar Android TV?" else if (alreadyPaired) "Conectar Android TV?" else "Parear Android TV / Google TV?") },
+                    text = {
+                        Text(
+                            when {
+                                alreadyConnected -> "A conexão segura com ${device.name} será encerrada."
+                                alreadyPaired -> "O app usará a identidade criptográfica já pareada e verificará o certificado da TV antes de enviar qualquer tecla."
+                                else -> "O app iniciará o pareamento oficial Android TV Remote v2 com ${device.name}. A TV exibirá um código de seis caracteres hexadecimais. Nenhuma tecla será enviada durante o pareamento."
+                            }
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !androidTvBusy,
+                            onClick = {
+                                val selected = device
+                                pendingAndroidTv = null
+                                startAndroidTvConnection(selected)
+                            }
+                        ) { Text(if (alreadyConnected) "Desconectar" else "Continuar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { pendingAndroidTv = null }, enabled = !androidTvBusy) { Text("Cancelar") }
+                    }
+                )
+            }
+
+            if (androidTvPinDialog) {
+                AlertDialog(
+                    onDismissRequest = {
+                        if (!androidTvBusy) {
+                            pendingAndroidTvPairing?.close()
+                            pendingAndroidTvPairing = null
+                            pendingAndroidTvTarget = null
+                            androidTvPinDialog = false
+                        }
+                    },
+                    title = { Text("Código exibido na TV") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Digite os seis caracteres hexadecimais exibidos na tela da Android TV / Google TV.")
+                            OutlinedTextField(
+                                value = androidTvPin,
+                                onValueChange = { value ->
+                                    androidTvPin = value.filter { it in "0123456789abcdefABCDEF" }.take(6).uppercase()
+                                },
+                                label = { Text("Código de pareamento") },
+                                singleLine = true
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !androidTvBusy && androidTvPin.length == 6,
+                            onClick = {
+                                val pending = pendingAndroidTvPairing
+                                val target = pendingAndroidTvTarget
+                                if (pending == null || target == null) {
+                                    androidTvPinDialog = false
+                                    return@TextButton
+                                }
+                                val code = androidTvPin
+                                androidTvBusy = true
+                                lifecycleScope.launch {
+                                    val pairing = runCatching {
+                                        withContext(Dispatchers.IO) { pending.complete(code) }
+                                    }
+                                    if (pairing.isSuccess) {
+                                        pendingAndroidTvPairing = null
+                                        androidTvPinDialog = false
+                                        val connection = runCatching {
+                                            withContext(Dispatchers.IO) {
+                                                AndroidTvRemoteTlsClient(androidTvIdentityStore).connect(target)
+                                            }
+                                        }
+                                        connection.fold(
+                                            onSuccess = { connected ->
+                                                activeAndroidTvConnection?.close()
+                                                activeAndroidTvConnection = connected
+                                                connectedAndroidTvHost = target.host
+                                                androidTvResult = "Pareamento concluído e conexão segura estabelecida com ${target.host}."
+                                            },
+                                            onFailure = { error ->
+                                                androidTvResult = "Pareamento concluído, mas não foi possível abrir o controle: ${error.message ?: "erro de comunicação"}. Tente conectar novamente."
+                                            }
+                                        )
+                                        pendingAndroidTvTarget = null
+                                    } else {
+                                        pendingAndroidTvPairing = null
+                                        pendingAndroidTvTarget = null
+                                        androidTvPinDialog = false
+                                        androidTvResult = "Pareamento não concluído: ${pairing.exceptionOrNull()?.message ?: "código incorreto ou falha de comunicação"}."
+                                    }
+                                    androidTvBusy = false
+                                }
+                            }
+                        ) { Text("Confirmar código") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            enabled = !androidTvBusy,
+                            onClick = {
+                                pendingAndroidTvPairing?.close()
+                                pendingAndroidTvPairing = null
+                                pendingAndroidTvTarget = null
+                                androidTvPinDialog = false
+                            }
+                        ) { Text("Cancelar") }
+                    }
+                )
+            }
 
             if (pendingForgetFireTvIdentity) {
                 AlertDialog(
@@ -490,6 +789,12 @@ class MainActivity : ComponentActivity() {
         activeFireTvConnection?.close()
         activeFireTvConnection = null
         connectedFireTvHost = null
+        activeAndroidTvConnection?.close()
+        activeAndroidTvConnection = null
+        connectedAndroidTvHost = null
+        pendingAndroidTvPairing?.close()
+        pendingAndroidTvPairing = null
+        pendingAndroidTvTarget = null
         super.onStop()
     }
 
@@ -498,6 +803,12 @@ class MainActivity : ComponentActivity() {
         activeFireTvConnection?.close()
         activeFireTvConnection = null
         connectedFireTvHost = null
+        activeAndroidTvConnection?.close()
+        activeAndroidTvConnection = null
+        connectedAndroidTvHost = null
+        pendingAndroidTvPairing?.close()
+        pendingAndroidTvPairing = null
+        pendingAndroidTvTarget = null
         super.onDestroy()
     }
 }
