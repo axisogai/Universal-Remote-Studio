@@ -22,7 +22,9 @@ data class DiscoveredDevice(
     val id: String,
     val name: String,
     val serviceType: String,
-    val host: String?
+    val host: String?,
+    val dialLocation: String? = null,
+    val dialDescription: DialDeviceDescription? = null
 )
 
 /**
@@ -54,11 +56,13 @@ class NetworkDiscovery(context: Context) {
 
     private val listeners = mutableListOf<NsdManager.DiscoveryListener>()
     private val resolved = mutableSetOf<String>()
+    private val dialDescriptionRequests = mutableSetOf<String>()
 
     fun startDiscovery() {
         if (_scanning.value) return
         _devices.value = emptyList()
         synchronized(resolved) { resolved.clear() }
+        synchronized(dialDescriptionRequests) { dialDescriptionRequests.clear() }
         acquireMulticastLockIfNeeded()
         _scanning.value = true
 
@@ -66,6 +70,24 @@ class NetworkDiscovery(context: Context) {
             ssdp.discover { device ->
                 _devices.update { current ->
                     if (current.any { it.id == device.id }) current else current + device
+                }
+                val location = device.dialLocation
+                val host = device.host
+                if (location != null && host != null) {
+                    val shouldFetch = synchronized(dialDescriptionRequests) { dialDescriptionRequests.add(device.id) }
+                    if (shouldFetch) {
+                        launch {
+                            val description = DialDescriptionClient.fetch(host, location)
+                            if (description != null) {
+                                _devices.update { current -> current.map { existing ->
+                                    if (existing.id == device.id) existing.copy(
+                                        name = description.friendlyName ?: existing.name,
+                                        dialDescription = description
+                                    ) else existing
+                                } }
+                            }
+                        }
+                    }
                 }
             }
         }
