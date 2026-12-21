@@ -28,18 +28,19 @@ class SsdpDiscovery {
         try {
             socket.soTimeout = RECEIVE_TIMEOUT_MS
             socket.broadcast = true
-            val request = buildString {
-                append("M-SEARCH * HTTP/1.1\r\n")
-                append("HOST: 239.255.255.250:1900\r\n")
-                append("MAN: \"ssdp:discover\"\r\n")
-                append("MX: 2\r\n")
-                append("ST: ssdp:all\r\n")
-                append("USER-AGENT: Android/1.0 UniversalRemoteStudio/0.1\r\n")
-                append("\r\n")
-            }.toByteArray(StandardCharsets.US_ASCII)
-
             val destination = InetAddress.getByName(SSDP_ADDRESS)
-            socket.send(DatagramPacket(request, request.size, destination, SSDP_PORT))
+            listOf("ssdp:all", "roku:ecp").forEach { searchTarget ->
+                val request = buildString {
+                    append("M-SEARCH * HTTP/1.1\r\n")
+                    append("HOST: 239.255.255.250:1900\r\n")
+                    append("MAN: \"ssdp:discover\"\r\n")
+                    append("MX: 2\r\n")
+                    append("ST: $searchTarget\r\n")
+                    append("USER-AGENT: Android/1.0 UniversalRemoteStudio/0.1\r\n")
+                    append("\r\n")
+                }.toByteArray(StandardCharsets.US_ASCII)
+                socket.send(DatagramPacket(request, request.size, destination, SSDP_PORT))
+            }
 
             val deadline = System.nanoTime() + DISCOVERY_WINDOW_MS * 1_000_000L
             val buffer = ByteArray(MAX_RESPONSE_BYTES)
