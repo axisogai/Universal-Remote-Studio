@@ -38,7 +38,7 @@ object DeviceClassifier {
             "_raop._tcp" in signature ->
                 DeviceAssessment(DeviceCategory.AUDIO, "RAOP / AirPlay Audio", "Protocolo identificado")
 
-            "urn:roku-com:device:player" in signature ->
+            ("urn:roku-com:device:player" in signature || "roku:ecp" in signature) ->
                 DeviceAssessment(DeviceCategory.STREAMING, "Roku", "Fabricante/protocolo anunciados")
 
             "mediarenderer" in signature ->
