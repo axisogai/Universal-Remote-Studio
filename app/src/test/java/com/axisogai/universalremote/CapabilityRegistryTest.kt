@@ -15,11 +15,15 @@ class CapabilityRegistryTest {
     }
 
     @Test
-    fun googleCastDiscoveryDoesNotClaimRemoteControl() {
+    fun googleCastReportsImplementedMediaControlsWithoutClaimingGenericTvControl() {
         val device = DiscoveredDevice("c", "Cast", "mDNS • _googlecast._tcp.", "192.168.1.11")
         val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
-        assertEquals(CapabilityStage.CONTROL_NOT_IMPLEMENTED, summary.stage)
-        assertTrue(summary.limitations.any { it.contains("controle genérico") })
+        assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
+        assertTrue(summary.availableNow.any { it.contains("receptores Google Cast") })
+        assertTrue(summary.availableNow.any { it.contains("reprodução") })
+        assertTrue(summary.availableNow.any { it.contains("Volume e mudo") })
+        assertTrue(summary.limitations.any { it.contains("menus genéricos") })
+        assertTrue(summary.limitations.any { it.contains("não validada") })
     }
 
     @Test
