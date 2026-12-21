@@ -16,7 +16,7 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 
 ## Amazon Fire TV / Fire TV Stick
-- Descoberta: SSDP M-SEARCH inclui o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
+- Descoberta: mDNS consulta o serviço `_amzn-fireTv._tcp.` e SSDP envia M-SEARCH com o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
 - Amazon documenta que Fire TV implementa DIAL por meio do serviço Whisperplay. Uma resposta DIAL genérica, porém, não prova que o equipamento seja Fire TV; a classificação permanece conservadora até haver assinatura Amazon/Whisperplay confiável.
 - DIAL permite descobrir e iniciar aplicativos compatíveis na mesma rede. Não é protocolo de streaming de tela e não oferece navegação universal dos menus do Fire TV.
 - Controle remoto completo ainda não implementado.
@@ -31,7 +31,7 @@ Fontes oficiais:
 
 ## Estado por capacidade (implementação atual)
 - Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
-- Amazon Fire TV: busca SSDP DIAL adicionada; controle remoto ainda não implementado.
+- Amazon Fire TV: descoberta mDNS e SSDP DIAL adicionada; controle remoto ainda não implementado.
 - Google Cast: descoberta implementada; sessão de mídia e controles ainda não implementados.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
