@@ -15,8 +15,23 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 
 Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 
+## Amazon Fire TV / Fire TV Stick
+- Descoberta: SSDP M-SEARCH inclui o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
+- Amazon documenta que Fire TV implementa DIAL por meio do serviço Whisperplay. Uma resposta DIAL genérica, porém, não prova que o equipamento seja Fire TV; a classificação permanece conservadora até haver assinatura Amazon/Whisperplay confiável.
+- DIAL permite descobrir e iniciar aplicativos compatíveis na mesma rede. Não é protocolo de streaming de tela e não oferece navegação universal dos menus do Fire TV.
+- Controle remoto completo ainda não implementado.
+- ADB por rede é uma via de desenvolvimento, não uma API de controle remoto universal. A documentação Amazon exige ativar ADB Debugging no menu Developer Options e aceitar a autorização exibida no Fire TV. O app não ativará essa opção nem tentará parear silenciosamente.
+- Uma integração ADB futura, se aprovada, deverá ser opcional, mostrar claramente o requisito de depuração e exigir autorização do usuário no Fire TV antes de qualquer comando.
+- A compatibilidade e o modelo comercial ainda precisam ser confirmados em um Fire TV físico.
+
+Fontes oficiais:
+- https://developer.amazon.com/docs/fire-tv/dial-integration
+- https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device
+- https://www.amazon.com/gp/help/customer/display.html?nodeId=G9SP87358XT6KWDM
+
 ## Estado por capacidade (implementação atual)
 - Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
+- Amazon Fire TV: busca SSDP DIAL adicionada; controle remoto ainda não implementado.
 - Google Cast: descoberta implementada; sessão de mídia e controles ainda não implementados.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
