@@ -41,6 +41,9 @@ object DeviceClassifier {
             ("urn:roku-com:device:player" in signature || "roku:ecp" in signature) ->
                 DeviceAssessment(DeviceCategory.STREAMING, "Roku", "Fabricante/protocolo anunciados")
 
+            "whisperplay" in signature || "amazon fire tv" in signature || "fire tv stick" in signature ->
+                DeviceAssessment(DeviceCategory.STREAMING, "Amazon Fire TV", "Assinatura Amazon/Whisperplay anunciada")
+
             "mediarenderer" in signature ->
                 DeviceAssessment(DeviceCategory.MEDIA_RENDERER, null, "Tipo UPnP identificado")
 
@@ -51,7 +54,7 @@ object DeviceClassifier {
                 DeviceAssessment(DeviceCategory.NETWORK, null, "Tipo UPnP identificado")
 
             "urn:dial-multiscreen-org:service:dial" in signature ->
-                DeviceAssessment(DeviceCategory.STREAMING, "DIAL", "Protocolo de descoberta identificado")
+                DeviceAssessment(DeviceCategory.STREAMING, "DIAL (Fire TV possível)", "Protocolo de descoberta identificado; fabricante não confirmado")
 
             else ->
                 DeviceAssessment(DeviceCategory.UNKNOWN, null, "Identidade não determinada")
