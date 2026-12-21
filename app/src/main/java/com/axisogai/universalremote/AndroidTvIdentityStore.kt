@@ -55,7 +55,7 @@ internal class AndroidTvIdentityStore(context: Context) {
     @Synchronized
     fun clientCertificate(target: AndroidTvRemoteTarget): X509Certificate {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-        return keyStore.getCertificate(aliasFor(target)) as? X509Certificate
+        return keyStore.getCertificate(keyAlias(target)) as? X509Certificate
             ?: throw IllegalStateException("Client identity has not been created")
     }
 
@@ -93,7 +93,7 @@ internal class AndroidTvIdentityStore(context: Context) {
     @Synchronized
     fun forget(target: AndroidTvRemoteTarget) {
         val keyStore = KeyStore.getInstance(ANDROID_KEY_STORE).apply { load(null) }
-        val alias = aliasFor(target)
+        val alias = keyAlias(target)
         if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
         check(preferences.edit().remove(pinKey(target)).commit()) {
             "Could not remove Android TV identity metadata"
@@ -104,7 +104,7 @@ internal class AndroidTvIdentityStore(context: Context) {
         "atv_remote_" + sha256(target.host.toByteArray(Charsets.US_ASCII))
             .take(12).joinToString("") { "%02x".format(it) }
 
-    private fun pinKey(target: AndroidTvRemoteTarget) = "server_sha256_${aliasFor(target)}"
+    private fun pinKey(target: AndroidTvRemoteTarget) = "server_sha256_${keyAlias(target)}"
 
     private fun decodeFingerprint(value: String): ByteArray {
         require(value.length == 64 && value.all { it in "0123456789abcdef" }) {
