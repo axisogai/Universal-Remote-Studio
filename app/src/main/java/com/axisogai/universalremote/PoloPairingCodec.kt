@@ -146,7 +146,10 @@ internal object PoloPairingCodec {
                 val b = data[offset++].toInt() and 0xff
                 if (index == 9) require((b and 0xfe) == 0) { "Protobuf varint overflow" }
                 result = result or ((b and 0x7f).toLong() shl (index * 7))
-                if ((b and 0x80) == 0) return result
+                if ((b and 0x80) == 0) {
+                    require(index == 0 || b != 0) { "Non-canonical protobuf varint" }
+                    return result
+                }
             }
             throw IllegalArgumentException("Malformed protobuf varint")
         }
