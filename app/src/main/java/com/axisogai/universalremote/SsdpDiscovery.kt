@@ -88,22 +88,31 @@ class SsdpDiscovery {
     }
 }
 
-/** Parses one SSDP response without trusting it as a device identity. */
+/** Parses one bounded SSDP response without trusting it as a device identity. */
 internal fun parseSsdpDevice(response: String, sourceAddress: String): DiscoveredDevice? {
-    if (!response.lineSequence().firstOrNull().orEmpty().startsWith("HTTP/1.1 200")) return null
+    if (response.length > MAX_SSDP_RESPONSE_CHARS) return null
+    val lines = response.split("\\r\\n", "\\n")
+    val statusLine = lines.firstOrNull()?.trimEnd('\\r').orEmpty()
+    if (!SSDP_STATUS_LINE.matches(statusLine)) return null
 
-    val headers = response.lineSequence()
-        .drop(1)
-        .mapNotNull { line ->
-            val separator = line.indexOf(':')
-            if (separator <= 0) null
-            else line.substring(0, separator).trim().lowercase() to
-                line.substring(separator + 1).trim()
+    val headers = linkedMapOf<String, String>()
+    for (line in lines.drop(1)) {
+        if (line.isEmpty()) break
+        if (line.startsWith(" ") || line.startsWith("\\t")) return null
+        val separator = line.indexOf(':')
+        if (separator <= 0) return null
+
+        val name = line.substring(0, separator).trim().lowercase()
+        val value = line.substring(separator + 1).trim()
+        if (!SSDP_HEADER_NAME.matches(name) || value.any { it == '\\u0000' || it == '\\r' || it == '\\n' }) {
+            return null
         }
-        .toMap()
+        if (headers.putIfAbsent(name, value) != null) return null
+    }
 
-    val serviceType = headers["st"] ?: return null
-    val uniqueServiceName = headers["usn"] ?: "$sourceAddress|$serviceType"
+    val serviceType = headers["st"]?.takeIf { it.isNotBlank() } ?: return null
+    val uniqueServiceName = headers["usn"]?.takeIf { it.isNotBlank() }
+        ?: "$sourceAddress|$serviceType"
     return DiscoveredDevice(
         id = "ssdp:$uniqueServiceName",
         name = headers["server"].orEmpty().ifBlank { "Dispositivo UPnP" },
@@ -111,3 +120,7 @@ internal fun parseSsdpDevice(response: String, sourceAddress: String): Discovere
         host = sourceAddress
     )
 }
+
+private const val MAX_SSDP_RESPONSE_CHARS = 8 * 1024
+private val SSDP_STATUS_LINE = Regex("HTTP/1\\.[01] 200(?: [^\\r\\n]*)?")
+private val SSDP_HEADER_NAME = Regex("[!#$%&'*+.^_`|~0-9a-z-]+")
