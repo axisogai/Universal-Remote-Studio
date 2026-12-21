@@ -93,8 +93,8 @@ internal object PoloPairingCodec {
                         } else nested.skip(w)
                     }
                     val acknowledgedSecret = secret ?: ByteArray(0)
-                    require(acknowledgedSecret.isEmpty() || acknowledgedSecret.size == 32) {
-                        "Invalid Polo secret_ack.secret length"
+                    if (secret != null) {
+                        require(secret.size == 32) { "Invalid Polo secret_ack.secret length" }
                     }
                     body = Body.SecretAck(acknowledgedSecret)
                         }
