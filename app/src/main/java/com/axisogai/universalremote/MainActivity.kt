@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
             var rokuKeyBusy by remember { mutableStateOf(false) }
             var rokuResult by remember { mutableStateOf<String?>(null) }
             var pendingFireTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var pendingForgetFireTvIdentity by remember { mutableStateOf(false) }
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
             var fireTvKeyBusy by remember { mutableStateOf(false) }
@@ -228,6 +229,10 @@ class MainActivity : ComponentActivity() {
                                         Button(onClick = { sendFireTvKey(FireTvRemoteKey.MUTE) }, enabled = !fireTvKeyBusy) { Text("Mudo") }
                                         Button(onClick = { sendFireTvKey(FireTvRemoteKey.VOLUME_UP) }, enabled = !fireTvKeyBusy) { Text("Vol +") }
                                     }
+                                    Button(
+                                        onClick = { pendingForgetFireTvIdentity = true },
+                                        enabled = !fireTvBusy && !fireTvKeyBusy
+                                    ) { Text("Esquecer identidade ADB") }
                                     Text(
                                         "ADB tradicional não cifra o tráfego. Use somente em rede local confiável.",
                                         style = MaterialTheme.typography.bodySmall
@@ -319,6 +324,52 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+
+            if (pendingForgetFireTvIdentity) {
+                AlertDialog(
+                    onDismissRequest = { if (!fireTvBusy) pendingForgetFireTvIdentity = false },
+                    title = { Text("Esquecer identidade ADB?") },
+                    text = {
+                        Text(
+                            "A chave RSA armazenada neste celular será apagada e a conexão atual será encerrada. Para autorizar novamente, será necessário conectar ao Fire TV e aprovar uma nova chave na televisão. Esta ação não altera as configurações de depuração do Fire TV."
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(
+                            enabled = !fireTvBusy && !fireTvKeyBusy,
+                            onClick = {
+                                pendingForgetFireTvIdentity = false
+                                fireTvBusy = true
+                                lifecycleScope.launch {
+                                    runCatching {
+                                        withContext(Dispatchers.IO) {
+                                            activeFireTvConnection?.close()
+                                            activeFireTvConnection = null
+                                            fireTvService.forgetIdentity()
+                                        }
+                                    }.fold(
+                                        onSuccess = {
+                                            connectedFireTvHost = null
+                                            fireTvResult = "Identidade ADB local apagada. Uma nova autorização RSA será necessária na próxima conexão."
+                                        },
+                                        onFailure = { error ->
+                                            connectedFireTvHost = null
+                                            fireTvResult = "Não foi possível apagar a identidade ADB: ${error.message ?: "erro interno"}."
+                                        }
+                                    )
+                                    fireTvBusy = false
+                                }
+                            }
+                        ) { Text("Esquecer identidade") }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = { pendingForgetFireTvIdentity = false },
+                            enabled = !fireTvBusy
+                        ) { Text("Cancelar") }
+                    }
+                )
+            }
 
             pendingFireTv?.let { device ->
                 val alreadyConnected = connectedFireTvHost == device.host
