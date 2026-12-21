@@ -34,6 +34,15 @@ class DeviceClassifierTest {
     }
 
     @Test
+    fun identifiesAmazonFireTvFromItsSpecificMdnsService() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("7", "Living Room", "mDNS • _amzn-fireTv._tcp.", "192.168.1.8")
+        )
+        assertEquals(DeviceCategory.STREAMING, result.category)
+        assertEquals("Amazon Fire TV", result.ecosystem)
+    }
+
+    @Test
     fun identifiesAmazonFireTvOnlyWhenAmazonSignatureIsPresent() {
         val result = DeviceClassifier.assess(
             DiscoveredDevice("5", "Whisperplay", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.6")
