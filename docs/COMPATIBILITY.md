@@ -6,7 +6,10 @@ Este documento diferencia descoberta, identificação e controle real. Nenhum di
 - Descoberta: SSDP com `ST: roku:ecp` (além de `ssdp:all`).
 - Identificação: assinatura Roku ECP anuncia o protocolo/família; não determina automaticamente o modelo comercial.
 - Transporte documentado: ECP é uma API REST local no dispositivo, normalmente na porta TCP 8060.
-- Consultas não destrutivas podem obter informações do dispositivo antes de habilitar comandos.
+- Primeira consulta implementada: `GET /query/device-info`, somente leitura, após seleção explícita do dispositivo e confirmação em diálogo.
+- A consulta aceita apenas IPv4 privado numérico vindo da descoberta SSDP, conecta à porta TCP 8060, usa endpoint fixo, timeouts curtos e limite de 32 KiB; não segue redirecionamentos nem consulta `LOCATION`.
+- A resposta XML é analisada com processamento de DTD/documento desativado. A consulta não envia comandos de controle nem credenciais.
+- A implementação ainda precisa ser validada em Roku físico; uma falha de consulta não significa necessariamente incompatibilidade, pois o aparelho pode estar isolado, desligado ou não aceitar conexões ECP.
 - Comandos de teclas dependem de "Control by mobile apps" estar habilitado; no Roku OS 14.1+, a configuração é exigida para os comandos ECP de controle remoto indicados pela Roku.
 - O app deve mostrar instruções de ativação e pedir autorização explícita antes de enviar comandos. Não habilitar Developer Mode nem contornar autenticação.
 
