@@ -745,8 +745,10 @@ class MainActivity : ComponentActivity() {
                     },
                     confirmButton = {
                         TextButton(
-                            enabled = !fireTvBusy && !fireTvKeyBusy,                            onClick = {
-                                pendingForgetFireTvIdentity = false                                fireTvBusy = true
+                            enabled = !fireTvBusy && !fireTvKeyBusy,
+                            onClick = {
+                                pendingForgetFireTvIdentity = false
+                                fireTvBusy = true
                                 lifecycleScope.launch {
                                     runCatching {
                                         withContext(Dispatchers.IO) {
