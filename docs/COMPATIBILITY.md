@@ -25,8 +25,8 @@ Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 - O ADB tradicional do Fire TV usa conexão TCP com autenticação RSA e aprovação na tela; não confundir com o pareamento por PIN/TLS do Wireless Debugging de Android 11+.
 - A camada de transporte agora executa o handshake ADB legado CNXN/AUTH e valida a negociação, com assinatura RSA e resposta de chave pública quando solicitada. O TCP aceita apenas IPv4 RFC1918 numérico e portas 5555–5585, com timeouts limitados; não segue redirecionamentos nem resolve nomes.
 - A identidade RSA é gerada e armazenada cifrada com AES-GCM; a chave AES fica no Android Keystore. O adaptador `FireTvAdbConnectionService` mantém o par de chaves fora da UI e oferece conexão/desconexão e esquecimento da identidade.
-- O app agora oferece ação explícita para conectar ao Fire TV identificado, usando ADB TCP na porta padrão 5555, com confirmação prévia e indicação para aprovar a chave RSA na própria TV. A conexão é encerrada quando a atividade deixa o primeiro plano. O canal ADB abre somente serviços shell derivados de uma enumeração fechada de teclas (direcional, seleção, voltar, home, menu, reprodução, avanço/retrocesso e volume); não aceita texto livre. O fluxo e os comandos ainda precisam de validação em Fire TV físico; a compilação e os testes unitários não comprovam compatibilidade real.
-- ADB legado não cifra o transporte após autenticação. O uso futuro deve ser restrito a uma LAN confiável, após seleção explícita do dispositivo e aprovação da chave RSA na tela da TV. Os comandos deverão permanecer em lista fechada; nunca aceitar shell arbitrário.
+- O app agora oferece ação explícita para conectar ao Fire TV identificado, usando ADB TCP na porta padrão 5555, com confirmação prévia e indicação para aprovar a chave RSA na própria TV. A conexão é encerrada quando a atividade deixa o primeiro plano. O canal ADB abre somente serviços shell derivados de uma enumeração fechada de teclas (direcional, seleção, voltar, home, menu, reprodução, avanço/retrocesso e volume); não aceita texto livre. A interface agora exibe o controle após a conexão e oferece direcional, OK, Voltar, Início, Menu, mídia e volume. A CI 94 executou `:app:testDebugUnitTest` e `:app:assembleDebug` com sucesso; a execução real das teclas ainda depende de validação em Fire TV físico.
+- ADB legado não cifra o transporte após autenticação. O uso futuro deve ser restrito a uma LAN confiável, após seleção explícita do dispositivo e aprovação da chave RSA na tela da TV. Os comandos permanecem em lista fechada; nunca aceitar shell arbitrário.
 - A compatibilidade e o modelo comercial ainda precisam ser confirmados em um Fire TV físico.
 
 Fontes oficiais:
@@ -35,7 +35,7 @@ Fontes oficiais:
 
 ## Estado por capacidade (implementação atual)
 - Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
-- Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão integrada; canal de teclas restritas implementado; integração visual e validação física ainda pendentes.
+- Amazon Fire TV: descoberta mDNS/SSDP DIAL e descrição implementadas; handshake ADB e armazenamento protegido da identidade implementados; UI de conexão/desconexão integrada; canal de teclas restritas e interface do controle implementados; validação física ainda pendente.
 - Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.

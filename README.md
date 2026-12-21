@@ -26,6 +26,6 @@ Detalhes dos protocolos e requisitos de compatibilidade: [docs/COMPATIBILITY.md]
 - Descoberta DNS-SD/mDNS e SSDP/UPnP.
 - Classificação conservadora por serviços anunciados.
 - Roku: consulta de identificação somente leitura implementada; comandos de teclas ainda não disponíveis.
-- Fire TV: descoberta, metadados DIAL e base ADB (identidade RSA, codec, handshake CNXN/AUTH e cliente TCP restrito) implementados; ainda não integrados à interface e nenhum comando remoto é enviado.
+- Fire TV: descoberta e metadados DIAL; conexão ADB com autorização RSA; controle com direcional, OK, Voltar, Início, Menu, mídia e volume por lista fechada de teclas. Fluxo compilado e testado na CI; validação em Fire TV físico ainda pendente.
 - ADB legado não cifra o tráfego após autenticação; a integração futura só deverá ser usada em LAN confiável.
 - A compatibilidade dos dispositivos encontrados ainda não foi validada em aparelhos reais.
