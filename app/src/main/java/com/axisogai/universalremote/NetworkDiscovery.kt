@@ -42,7 +42,8 @@ class NetworkDiscovery(context: Context) {
         "_googlecast._tcp.",
         "_androidtvremote2._tcp.",
         "_airplay._tcp.",
-        "_raop._tcp."
+        "_raop._tcp.",
+        "_amzn-fireTv._tcp."
     )
 
     private val _devices = MutableStateFlow<List<DiscoveredDevice>>(emptyList())
