@@ -48,7 +48,8 @@ internal class FireTvAdbShellChannel(
                     require(opened && peerId != null && packet.arg0 == peerId && packet.arg1 == localId) {
                         "ADB stream data has invalid channel identifiers."
                     }
-                    receivedBytes = (receivedBytes + packet.payload.size).coerceAtMost(MAX_DRAINED_OUTPUT_BYTES)
+                    receivedBytes += packet.payload.size
+                    require(receivedBytes <= MAX_DRAINED_OUTPUT_BYTES) { "ADB shell output exceeded the discard limit." }
                     // Output is intentionally discarded: key commands have no user-facing shell output.
                     FireTvAdbPacketCodec.write(
                         output,

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -60,6 +61,39 @@ class MainActivity : ComponentActivity() {
             var pendingFireTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
+            var fireTvKeyBusy by remember { mutableStateOf(false) }
+
+            fun sendFireTvKey(key: FireTvRemoteKey) {
+                val connection = activeFireTvConnection
+                if (connection == null || !connection.isConnected) {
+                    activeFireTvConnection?.close()
+                    activeFireTvConnection = null
+                    connectedFireTvHost = null
+                    fireTvResult = "A conexão com o Fire TV foi encerrada. Conecte novamente para usar o controle."
+                    return
+                }
+                if (fireTvKeyBusy) return
+                fireTvKeyBusy = true
+                lifecycleScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) { connection.sendKey(key) }
+                    }
+                    result.fold(
+                        onSuccess = {
+                            fireTvResult = "Comando ${key.name} enviado ao transporte ADB. A execução da tecla ainda depende de validação no Fire TV."
+                        },
+                        onFailure = { error ->
+                            connection.close()
+                            if (activeFireTvConnection === connection) {
+                                activeFireTvConnection = null
+                                connectedFireTvHost = null
+                            }
+                            fireTvResult = "Falha ao enviar tecla ao Fire TV: ${error.message ?: "erro de comunicação"}. Conecte novamente."
+                        }
+                    )
+                    fireTvKeyBusy = false
+                }
+            }
 
             RemoteStudioTheme {
                 Scaffold(
@@ -95,6 +129,50 @@ class MainActivity : ComponentActivity() {
                                 shape = MaterialTheme.shapes.medium
                             ) {
                                 Text(it, modifier = Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium)
+                            }
+                        }
+                        if (connectedFireTvHost != null) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Controle Fire TV", style = MaterialTheme.typography.titleMedium)
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.DPAD_UP) }, enabled = !fireTvKeyBusy) { Text("↑") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.DPAD_LEFT) }, enabled = !fireTvKeyBusy) { Text("←") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.DPAD_CENTER) }, enabled = !fireTvKeyBusy) { Text("OK") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.DPAD_RIGHT) }, enabled = !fireTvKeyBusy) { Text("→") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.DPAD_DOWN) }, enabled = !fireTvKeyBusy) { Text("↓") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.BACK) }, enabled = !fireTvKeyBusy) { Text("Voltar") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.HOME) }, enabled = !fireTvKeyBusy) { Text("Início") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.MENU) }, enabled = !fireTvKeyBusy) { Text("Menu") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.REWIND) }, enabled = !fireTvKeyBusy) { Text("⏪") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.PLAY_PAUSE) }, enabled = !fireTvKeyBusy) { Text("⏯") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.FAST_FORWARD) }, enabled = !fireTvKeyBusy) { Text("⏩") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.VOLUME_DOWN) }, enabled = !fireTvKeyBusy) { Text("Vol −") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.MUTE) }, enabled = !fireTvKeyBusy) { Text("Mudo") }
+                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.VOLUME_UP) }, enabled = !fireTvKeyBusy) { Text("Vol +") }
+                                    }
+                                    Text(
+                                        "ADB tradicional não cifra o tráfego. Use somente em rede local confiável.",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
                             }
                         }
                         if (devices.isEmpty()) {
