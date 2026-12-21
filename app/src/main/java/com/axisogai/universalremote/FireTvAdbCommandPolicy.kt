@@ -1,0 +1,50 @@
+package com.axisogai.universalremote
+
+/**
+ * Narrow policy boundary for the optional Fire TV ADB transport.
+ *
+ * This class does not connect to devices or send commands. It only accepts a
+ * discovered private IPv4 target and maps a closed set of remote keys to fixed
+ * Android key event commands. Never pass arbitrary text to an ADB shell.
+ */
+internal object FireTvAdbCommandPolicy {
+    private val allowedPorts = 5555..5585
+
+    fun validateTarget(host: String, port: Int): FireTvAdbTarget? {
+        if (port !in allowedPorts) return null
+        if (!isPrivateIpv4(host)) return null
+        return FireTvAdbTarget(host, port)
+    }
+
+    fun commandFor(key: FireTvRemoteKey): String =
+        "input keyevent ${key.androidKeyCode}"
+
+    private fun isPrivateIpv4(value: String): Boolean {
+        if (!value.matches(Regex("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}"))) return false
+        val octets = value.split('.').map {
+            it.toIntOrNull()?.takeIf { number -> number in 0..255 } ?: return false
+        }
+        return octets[0] == 10 ||
+            (octets[0] == 172 && octets[1] in 16..31) ||
+            (octets[0] == 192 && octets[1] == 168)
+    }
+}
+
+internal data class FireTvAdbTarget(val host: String, val port: Int)
+
+internal enum class FireTvRemoteKey(val androidKeyCode: Int) {
+    DPAD_UP(19),
+    DPAD_DOWN(20),
+    DPAD_LEFT(21),
+    DPAD_RIGHT(22),
+    DPAD_CENTER(23),
+    BACK(4),
+    HOME(3),
+    MENU(82),
+    PLAY_PAUSE(85),
+    REWIND(89),
+    FAST_FORWARD(90),
+    VOLUME_UP(24),
+    VOLUME_DOWN(25),
+    MUTE(164)
+}
