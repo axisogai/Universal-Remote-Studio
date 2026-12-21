@@ -24,21 +24,21 @@ class SsdpResponseParserTest {
 
     @Test
     fun rejectsNonSuccessResponse() {
-        val response = "HTTP/1.1 404 Not Found\\r\\nST: ssdp:all\\r\\n"
+        val response = "HTTP/1.1 404 Not Found\r\nST: ssdp:all\r\n"
 
         assertNull(parseSsdpDevice(response, "192.168.1.25"))
     }
 
     @Test
     fun rejectsResponseWithoutServiceType() {
-        val response = "HTTP/1.1 200 OK\\r\\nUSN: uuid:device\\r\\n"
+        val response = "HTTP/1.1 200 OK\r\nUSN: uuid:device\r\n"
 
         assertNull(parseSsdpDevice(response, "192.168.1.25"))
     }
 
     @Test
     fun headerNamesAreCaseInsensitive() {
-        val response = "HTTP/1.1 200 OK\\r\\nsT: ssdp:all\\r\\nuSn: uuid:device\\r\\n"
+        val response = "HTTP/1.1 200 OK\r\nsT: ssdp:all\r\nuSn: uuid:device\r\n"
 
         assertEquals("ssdp:uuid:device", parseSsdpDevice(response, "192.168.1.25")?.id)
     }
