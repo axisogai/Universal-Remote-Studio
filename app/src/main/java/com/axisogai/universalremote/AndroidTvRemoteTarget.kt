@@ -26,7 +26,7 @@ internal object AndroidTvRemoteTargetPolicy {
         return AndroidTvRemoteTarget(host, device.servicePort)
     }
 
-    private fun isPrivateIpv4(value: String): Boolean {
+    internal fun isAllowedHost(value: String): Boolean {
         if (!value.matches(Regex("(?:[0-9]{1,3}\\.){3}[0-9]{1,3}"))) return false
         val octets = value.split('.').map {
             it.toIntOrNull()?.takeIf { number -> number in 0..255 } ?: return false
