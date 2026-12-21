@@ -18,21 +18,23 @@ Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 ## Amazon Fire TV / Fire TV Stick
 - Descoberta: mDNS consulta o serviço `_amzn-wplay._tcp.` e SSDP envia M-SEARCH com o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
 - Amazon documenta que Fire TV implementa DIAL por meio do serviço Whisperplay. Uma resposta DIAL genérica, porém, não prova que o equipamento seja Fire TV; a classificação permanece conservadora até haver assinatura Amazon/Whisperplay confiável.
+- A consulta de descrição DIAL agora obtém fabricante, nome amigável e modelo quando o equipamento os anuncia. Esses metadados são pistas do próprio dispositivo, não prova de que o controle esteja disponível.
 - DIAL permite descobrir e iniciar aplicativos compatíveis na mesma rede. Não é protocolo de streaming de tela e não oferece navegação universal dos menus do Fire TV.
-- Controle remoto completo ainda não implementado.
-- ADB por rede é uma via de desenvolvimento, não uma API de controle remoto universal. A documentação Amazon exige ativar ADB Debugging no menu Developer Options e aceitar a autorização exibida no Fire TV. O app não ativará essa opção nem tentará parear silenciosamente.
-- Uma integração ADB futura, se aprovada, deverá ser opcional, mostrar claramente o requisito de depuração e exigir autorização do usuário no Fire TV antes de qualquer comando.
+- A Amazon não documenta uma API pública de controle remoto genérico para aplicativos de terceiros. Por isso, a trilha de controle considerada é ADB opcional, como interface de desenvolvimento, e não uma API remota oficial de consumo.
+- Para ADB pela rede, a documentação Amazon exige ativar ADB Debugging no Fire TV, conectar à mesma rede e autorizar a chave RSA do host no diálogo exibido na televisão. A Amazon documenta portas TCP entre 5555 e 5585. O app não ativará a depuração, não fará varredura dessas portas e não tentará parear silenciosamente.
+- O ADB tradicional do Fire TV usa conexão TCP com autenticação RSA e aprovação na tela; não confundir com o pareamento por PIN/TLS do Wireless Debugging de Android 11+.
+- A integração ainda não está conectada. Foi criada apenas uma política de segurança/testes para restringir destinos a IPv4 privados, portas documentadas e comandos de teclas previamente permitidos. Nenhum comando ADB é enviado nesta versão.
+- A integração futura deverá usar chave própria protegida, conexão somente após escolha/consentimento, comandos de controle em lista fechada e opção para esquecer/revogar o dispositivo.
 - A compatibilidade e o modelo comercial ainda precisam ser confirmados em um Fire TV físico.
 
 Fontes oficiais:
 - https://developer.amazon.com/docs/fire-tv/dial-integration
 - https://developer.amazon.com/docs/fire-tv/connecting-adb-to-device
-- https://www.amazon.com/gp/help/customer/display.html?nodeId=G9SP87358XT6KWDM
 
 ## Estado por capacidade (implementação atual)
 - Roku: consulta de informações somente leitura implementada; comandos de controle ainda não disponíveis.
-- Amazon Fire TV: descoberta mDNS e SSDP DIAL adicionada; controle remoto ainda não implementado.
-- Google Cast: descoberta implementada; sessão de mídia e controles ainda não implementados.
+- Amazon Fire TV: descoberta mDNS e SSDP DIAL adicionada; descrição do dispositivo consultada; controle remoto ADB ainda não implementado.
+- Google Cast: descoberta implementada; sessão de mídia ainda não integrada.
 - Android TV/Google TV: descoberta implementada; pareamento e comandos ainda não implementados.
 - AirPlay/RAOP: descoberta e identificação do protocolo; nenhuma sessão ou comando de controle implementado.
 
