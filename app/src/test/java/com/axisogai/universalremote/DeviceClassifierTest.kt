@@ -36,7 +36,7 @@ class DeviceClassifierTest {
     @Test
     fun identifiesAmazonFireTvFromItsSpecificMdnsService() {
         val result = DeviceClassifier.assess(
-            DiscoveredDevice("7", "Living Room", "mDNS • _amzn-fireTv._tcp.", "192.168.1.8")
+            DiscoveredDevice("7", "Living Room", "mDNS • _amzn-wplay._tcp.", "192.168.1.8")
         )
         assertEquals(DeviceCategory.STREAMING, result.category)
         assertEquals("Amazon Fire TV", result.ecosystem)
