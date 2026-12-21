@@ -6,12 +6,12 @@ import org.junit.Test
 
 class CapabilityRegistryTest {
     @Test
-    fun rokuExposesOnlyReadOnlyInformationQuery() {
+    fun rokuExposesPredefinedRemoteKeysOnlyAfterExplicitActivation() {
         val device = DiscoveredDevice("r", "Roku", "SSDP • roku:ecp", "192.168.1.10")
         val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
-        assertEquals(CapabilityStage.DETAILS_READ, summary.stage)
-        assertTrue(summary.availableNow.any { it.contains("somente leitura") })
-        assertTrue(summary.limitations.any { it.contains("ainda não implementadas") })
+        assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
+        assertTrue(summary.availableNow.any { it.contains("teclas ECP predefinidas") })
+        assertTrue(summary.limitations.any { it.contains("não validado em aparelho físico") })
     }
 
     @Test
