@@ -80,6 +80,16 @@ class DeviceClassifierTest {
         assertEquals("Amazon Fire TV", result.ecosystem)
     }
 
+
+    @Test
+    fun identifiesSamsungTizenRemoteServiceAsTelevision() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("10", "Samsung TV", "mDNS • _samsungmsf._tcp.", "192.168.1.11")
+        )
+        assertEquals(DeviceCategory.TELEVISION, result.category)
+        assertEquals("Samsung Smart TV", result.ecosystem)
+    }
+
     @Test
     fun unknownServiceDoesNotGuessBrandOrCategory() {
         val result = DeviceClassifier.assess(
