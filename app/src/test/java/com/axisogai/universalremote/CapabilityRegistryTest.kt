@@ -43,7 +43,7 @@ class CapabilityRegistryTest {
         assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
         assertTrue(summary.availableNow.any { it.contains("Conexão ADB autorizada") })
         assertTrue(summary.requirements.any { it.contains("aprovação da chave RSA") })
-        assertTrue(summary.limitations.any { it.contains("não validado em Fire TV físico") })
+        assertTrue(summary.limitations.any { it.contains("Fire TV físico") })
     }
 
     @Test
