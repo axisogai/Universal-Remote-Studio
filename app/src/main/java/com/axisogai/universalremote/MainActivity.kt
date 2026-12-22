@@ -976,6 +976,7 @@ private fun RemoteStudioTheme(content: @androidx.compose.runtime.Composable () -
     MaterialTheme(content = content)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @androidx.compose.runtime.Composable
 private fun CrashReportScreen(
     report: String,
