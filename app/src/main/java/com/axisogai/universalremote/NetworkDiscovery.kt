@@ -41,6 +41,7 @@ class NetworkDiscovery(context: Context) {
     private var multicastLock: WifiManager.MulticastLock? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var ssdpJob: Job? = null
+    private var samsungScanJob: Job? = null
 
     private val serviceTypes = listOf(
         "_googlecast._tcp.",
@@ -91,6 +92,20 @@ class NetworkDiscovery(context: Context) {
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Some Samsung models do not answer SSDP M-SEARCH and routers may block mDNS.
+        // Probe the current Wi-Fi subnet in parallel and verify each candidate through /api/v2/.
+        samsungScanJob = scope.launch {
+            SamsungNetworkScanner.discover(appContext) { device ->
+                _devices.update { current ->
+                    val alreadyKnown = current.any { existing ->
+                        existing.host == device.host &&
+                            DeviceClassifier.assess(existing).ecosystem == "Samsung Smart TV"
+                    }
+                    if (alreadyKnown) current else current + device
                 }
             }
         }
@@ -171,6 +186,8 @@ class NetworkDiscovery(context: Context) {
         }
         ssdpJob?.cancel()
         ssdpJob = null
+        samsungScanJob?.cancel()
+        samsungScanJob = null
         ssdp.stop()
         releaseMulticastLock()
         _scanning.value = false
