@@ -16,6 +16,7 @@
 - Pairing: autorização específica do fabricante, sempre explícita.
 - Command transport: clientes isolados, com destino validado e comandos permitidos.
 - UI: descoberta, seleção, consentimento e controles compatíveis.
+- Preferências de dispositivo: favoritos, apelidos e ignorados persistidos em armazenamento local separado das identidades criptográficas; ignorados são excluídos das buscas exibidas e podem ser restaurados pela interface.
 
 ## Estado implementado
 - Aplicativo Android nativo em Kotlin + Jetpack Compose.
