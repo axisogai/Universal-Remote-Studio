@@ -25,7 +25,10 @@ object DeviceClassifier {
     fun assess(device: DiscoveredDevice): DeviceAssessment {
         val signature = "${device.serviceType} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.friendlyName.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
 
-        return when {\n            "_samsungmsf._tcp" in signature || ("samsung" in signature && "tizen" in signature) ->\n                DeviceAssessment(DeviceCategory.TELEVISION, "Samsung Smart TV", "Serviço Samsung mDNS anunciado; modelo ainda não confirmado")\n
+        return when {
+            "_samsungmsf._tcp" in signature || ("samsung" in signature && "tizen" in signature) ->
+                DeviceAssessment(DeviceCategory.TELEVISION, "Samsung Smart TV", "Serviço Samsung mDNS anunciado; modelo ainda não confirmado")
+
             "_googlecast._tcp" in signature ->
                 DeviceAssessment(DeviceCategory.STREAMING, "Google Cast", "Ecossistema identificado")
 
