@@ -1013,9 +1013,12 @@ class MainActivity : ComponentActivity() {
                                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                                         Button(onClick = { pendingRoku = device }, enabled = !rokuBusy) { Text("Verificar informações") }
                                                         Button(
-                                                            onClick = { pendingRokuControl = device },
-                                                            enabled = !rokuKeyBusy && rokuControlDevice?.host != device.host
-                                                        ) { Text(if (rokuControlDevice?.host == device.host) "Controle ativo" else "Ativar controle Roku") }
+                                                            onClick = {
+                                                                if (rokuControlDevice?.host == device.host) selectedRemote = "roku"
+                                                                else pendingRokuControl = device
+                                                            },
+                                                            enabled = !rokuKeyBusy
+                                                        ) { Text(if (rokuControlDevice?.host == device.host) "Abrir controle Roku" else "Ativar controle Roku") }
                                                     }
                                                 }
 
