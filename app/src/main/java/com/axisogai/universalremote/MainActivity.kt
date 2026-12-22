@@ -24,6 +24,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -105,6 +106,8 @@ class MainActivity : ComponentActivity() {
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
             var fireTvKeyBusy by remember { mutableStateOf(false) }
+            var showOnlyConnectable by remember { mutableStateOf(true) }
+            var expandedDeviceIds by remember { mutableStateOf(setOf<String>()) }
             var pendingAndroidTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var androidTvBusy by remember { mutableStateOf(false) }
             var androidTvKeyBusy by remember { mutableStateOf(false) }
@@ -502,100 +505,128 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         } else {
-                            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                items(devices, key = { it.id }) { device ->
-                                    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
-                                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            val assessment = DeviceClassifier.assess(device)
-                                            Text(assessment.category.label, style = MaterialTheme.typography.labelLarge)
-                                            assessment.ecosystem?.let {
-                                                Text("Ecossistema: $it", style = MaterialTheme.typography.bodyMedium)
-                                            }
-                                            val reportedIdentity = DeviceIdentityDetails.from(
-                                                device.dialDescription,
-                                                device.castMetadata
-                                            )
-                                            Text(
-                                                reportedIdentity.friendlyName ?: device.name,
-                                                style = MaterialTheme.typography.titleMedium
-                                            )
-                                            if (reportedIdentity.friendlyName == null && device.serviceType.startsWith("mDNS")) {
-                                                Text(
-                                                    "Nome da instância mDNS; não confirma fabricante ou modelo",
-                                                    style = MaterialTheme.typography.labelSmall
-                                                )
-                                            }
-                                            reportedIdentity.manufacturer?.let {
-                                                Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall)
-                                            }
-                                            reportedIdentity.model?.let {
-                                                Text("Modelo: $it", style = MaterialTheme.typography.bodySmall)
-                                            }
-                                            reportedIdentity.modelCode?.let {
-                                                Text("Código do modelo: $it", style = MaterialTheme.typography.bodySmall)
-                                            }
-                                            if (reportedIdentity.hasReportedIdentity) {
-                                                Text(
-                                                    "Identificação declarada via ${reportedIdentity.sourceLabel}",
-                                                    style = MaterialTheme.typography.labelSmall
-                                                )
-                                            }
-                                            Text(device.serviceType, style = MaterialTheme.typography.bodySmall)
-                                            device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                                            device.servicePort?.let { Text("Porta anunciada: $it", style = MaterialTheme.typography.bodySmall) }
-                                            Text("Identificação: ${assessment.identityConfidence}", style = MaterialTheme.typography.labelSmall)
-                                            Text("Controle: ${assessment.compatibility}", style = MaterialTheme.typography.labelSmall)
-                                            val capabilities = CapabilityRegistry.describe(device, assessment)
-                                            Text("Etapa: ${capabilities.stage.label}", style = MaterialTheme.typography.labelMedium)
-                                            capabilities.availableNow.forEach { item -> Text("Disponível: $item", style = MaterialTheme.typography.bodySmall) }
-                                            capabilities.requirements.forEach { item -> Text("Requisito: $item", style = MaterialTheme.typography.bodySmall) }
-                                            capabilities.limitations.forEach { item -> Text("Limitação: $item", style = MaterialTheme.typography.bodySmall) }
-
-                                            val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
-                                            if (androidTvTarget != null) {                                                val paired = remember(androidTvIdentityRevision, androidTvTarget) {
-                                                    androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
-                                                }
-                                                Button(
-                                                    onClick = { pendingAndroidTv = device },
-                                                    enabled = !androidTvBusy && !androidTvKeyBusy
+                            val prioritizedDevices = devices.map { device ->
+                                val assessment = DeviceClassifier.assess(device)
+                                val capabilities = CapabilityRegistry.describe(device, assessment)
+                                Triple(device, assessment, capabilities)
+                            }.filter { (_, _, capabilities) ->
+                                !showOnlyConnectable ||
+                                    capabilities.stage == CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED ||
+                                    capabilities.stage == CapabilityStage.CONTROL_READY ||
+                                    capabilities.stage == CapabilityStage.PAIRING_REQUIRED
+                            }.sortedByDescending { (_, _, capabilities) ->
+                                capabilities.stage == CapabilityStage.CONTROL_READY
+                            }
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    FilterChip(
+                                        selected = showOnlyConnectable,
+                                        onClick = { showOnlyConnectable = true },
+                                        label = { Text("Conectáveis primeiro") }
+                                    )
+                                    FilterChip(
+                                        selected = !showOnlyConnectable,
+                                        onClick = { showOnlyConnectable = false },
+                                        label = { Text("Todos") }
+                                    )
+                                }
+                                Text(
+                                    "${prioritizedDevices.size} de ${devices.size} dispositivos exibidos",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                            if (prioritizedDevices.isEmpty()) {
+                                Text(
+                                    if (showOnlyConnectable) "Nenhum dispositivo com controle implementado foi encontrado. Selecione “Todos” para ver os demais." else "Nenhum dispositivo encontrado.",
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            } else {
+                                LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    items(prioritizedDevices, key = { it.first.id }) { (device, assessment, capabilities) ->
+                                        val reportedIdentity = DeviceIdentityDetails.from(device.dialDescription, device.castMetadata)
+                                        val displayName = reportedIdentity.friendlyName ?: device.name
+                                        val expanded = device.id in expandedDeviceIds
+                                        val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
+                                        val paired = androidTvTarget != null && remember(androidTvIdentityRevision, androidTvTarget) {
+                                            androidTvIdentityStore.pinnedServerFingerprint(androidTvTarget) != null
+                                        }
+                                        val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
+                                            device.serviceType.contains("roku:ecp", ignoreCase = true)
+                                        val isFireTv = assessment.ecosystem?.contains("Amazon Fire TV", ignoreCase = true) == true ||
+                                            device.dialDescription?.isAmazonFireTv == true ||
+                                            device.serviceType.contains("_amzn-wplay", ignoreCase = true) ||
+                                            device.serviceType.contains("whisperplay", ignoreCase = true)
+                                        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.SpaceBetween
                                                 ) {
-                                                    Text(
-                                                        when {
-                                                            connectedAndroidTvHost == androidTvTarget.host -> "Desconectar Android TV"
-                                                            paired -> "Conectar Android TV"
-                                                            else -> "Parear Android TV / Google TV"
-                                                        }
-                                                    )
+                                                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        Text(displayName, style = MaterialTheme.typography.titleMedium)
+                                                        Text(
+                                                            listOfNotNull(assessment.ecosystem, assessment.category.label).joinToString(" • "),
+                                                            style = MaterialTheme.typography.labelSmall
+                                                        )
+                                                        Text(capabilities.stage.label, style = MaterialTheme.typography.labelSmall)
+                                                    }
+                                                    TextButton(onClick = {
+                                                        expandedDeviceIds = if (expanded) expandedDeviceIds - device.id else expandedDeviceIds + device.id
+                                                    }) { Text(if (expanded) "Recolher" else "Detalhes") }
                                                 }
-                                                if (paired) {
-                                                    TextButton(
+                                                if (androidTvTarget != null) {
+                                                    Button(
+                                                        onClick = { pendingAndroidTv = device },
+                                                        enabled = !androidTvBusy && !androidTvKeyBusy
+                                                    ) {
+                                                        Text(
+                                                            when {
+                                                                connectedAndroidTvHost == androidTvTarget.host -> "Desconectar Android TV"
+                                                                paired -> "Conectar Android TV"
+                                                                else -> "Parear Android TV / Google TV"
+                                                            }
+                                                        )
+                                                    }
+                                                    if (paired) TextButton(
                                                         onClick = { pendingForgetAndroidTv = androidTvTarget },
                                                         enabled = !androidTvBusy && !androidTvKeyBusy
                                                     ) { Text("Esquecer pareamento") }
                                                 }
-                                            }
-
-                                            val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
-                                                device.serviceType.contains("roku:ecp", ignoreCase = true)
-                                            if (isRoku && !device.host.isNullOrBlank()) {
-                                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                    Button(
-                                                        onClick = { pendingRoku = device },
-                                                        enabled = !rokuBusy
-                                                    ) { Text("Verificar informações") }
-                                                    Button(
-                                                        onClick = { pendingRokuControl = device },
-                                                        enabled = !rokuKeyBusy && rokuControlDevice?.host != device.host
-                                                    ) { Text(if (rokuControlDevice?.host == device.host) "Controle ativo" else "Ativar controle Roku") }
+                                                if (isRoku && !device.host.isNullOrBlank()) {
+                                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                        Button(onClick = { pendingRoku = device }, enabled = !rokuBusy) { Text("Verificar informações") }
+                                                        Button(
+                                                            onClick = { pendingRokuControl = device },
+                                                            enabled = !rokuKeyBusy && rokuControlDevice?.host != device.host
+                                                        ) { Text(if (rokuControlDevice?.host == device.host) "Controle ativo" else "Ativar controle Roku") }
+                                                    }
                                                 }
-                                            }
-                                            val isFireTv = assessment.ecosystem?.contains("Amazon Fire TV", ignoreCase = true) == true ||
-                                                device.dialDescription?.isAmazonFireTv == true ||
-                                                device.serviceType.contains("_amzn-wplay", ignoreCase = true) ||
-                                                device.serviceType.contains("whisperplay", ignoreCase = true)
-                                            if (isFireTv && !device.host.isNullOrBlank()) {
-                                                Button(onClick = { pendingFireTv = device }, enabled = !fireTvBusy) {
-                                                    Text(if (connectedFireTvHost == device.host) "Desconectar Fire TV" else "Conectar ao Fire TV (ADB)")
+                                                if (isFireTv && !device.host.isNullOrBlank()) {
+                                                    Button(onClick = { pendingFireTv = device }, enabled = !fireTvBusy) {
+                                                        Text(if (connectedFireTvHost == device.host) "Desconectar Fire TV" else "Conectar ao Fire TV (ADB)")
+                                                    }
+                                                }
+                                                if (expanded) {
+                                                    androidx.compose.material3.HorizontalDivider()
+                                                    Text(assessment.identityConfidence, style = MaterialTheme.typography.bodySmall)
+                                                    reportedIdentity.manufacturer?.let { Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    reportedIdentity.model?.let { Text("Modelo: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    reportedIdentity.modelCode?.let { Text("Código do modelo: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    if (reportedIdentity.friendlyName == null && device.serviceType.startsWith("mDNS")) {
+                                                        Text("Nome mDNS; fabricante/modelo não confirmados", style = MaterialTheme.typography.labelSmall)
+                                                    }
+                                                    Text(device.serviceType, style = MaterialTheme.typography.bodySmall)
+                                                    device.host?.let { Text("IP: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    device.servicePort?.let { Text("Porta anunciada: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    Text("Etapa: ${capabilities.stage.label}", style = MaterialTheme.typography.labelMedium)
+                                                    capabilities.availableNow.forEach { Text("Disponível: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    capabilities.requirements.forEach { Text("Requisito: $it", style = MaterialTheme.typography.bodySmall) }
+                                                    capabilities.limitations.forEach { Text("Limitação: $it", style = MaterialTheme.typography.bodySmall) }
                                                 }
                                             }
                                         }
