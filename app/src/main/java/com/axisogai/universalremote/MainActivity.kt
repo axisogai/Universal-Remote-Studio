@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
     private lateinit var fireTvService: FireTvAdbConnectionService
     private lateinit var androidTvIdentityStore: AndroidTvIdentityStore
+    private lateinit var devicePreferencesStore: DevicePreferencesStore
     private var castContext: CastContext? = null
     private var activeAndroidTvConnection: AndroidTvRemoteTlsClient.Connection? = null
     private var connectedAndroidTvHost by mutableStateOf<String?>(null)
@@ -91,6 +92,7 @@ class MainActivity : ComponentActivity() {
         discovery = NetworkDiscovery(this)
         fireTvService = FireTvAdbConnectionService(applicationContext)
         androidTvIdentityStore = AndroidTvIdentityStore(applicationContext)
+        devicePreferencesStore = DevicePreferencesStore(applicationContext)
         castContext = runCatching { CastContext.getSharedInstance(applicationContext) }.getOrNull()
         setContent {
             val devices by discovery.devices.collectAsState()
@@ -108,6 +110,11 @@ class MainActivity : ComponentActivity() {
             var fireTvKeyBusy by remember { mutableStateOf(false) }
             var showOnlyConnectable by remember { mutableStateOf(true) }
             var expandedDeviceIds by remember { mutableStateOf(setOf<String>()) }
+            var favoriteDeviceIds by remember { mutableStateOf(devices.map { it.id }.filter { devicePreferencesStore.isFavorite(it) }.toSet()) }
+            var ignoredDeviceIds by remember { mutableStateOf(devicePreferencesStore.ignoredDevices().keys) }
+            var pendingRenameDevice by remember { mutableStateOf<DiscoveredDevice?>(null) }
+            var renameValue by remember { mutableStateOf("") }
+            var showIgnoredDevices by remember { mutableStateOf(false) }
             var pendingAndroidTv by remember { mutableStateOf<DiscoveredDevice?>(null) }
             var androidTvBusy by remember { mutableStateOf(false) }
             var androidTvKeyBusy by remember { mutableStateOf(false) }
@@ -271,6 +278,9 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Text("Seus dispositivos", style = MaterialTheme.typography.headlineSmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            FilterChip(selected = false, onClick = { showIgnoredDevices = true }, label = { Text("Ignorados (${ignoredDeviceIds.size})") })
+                        }
                         Text(
                             "Encontre TVs, streaming players e outros equipamentos na rede local.",
                             style = MaterialTheme.typography.bodyMedium
@@ -505,7 +515,8 @@ class MainActivity : ComponentActivity() {
                                 }
                             }
                         } else {
-                            val prioritizedDevices = devices.map { device ->
+                            val visibleDevices = devices.filterNot { it.id in ignoredDeviceIds }
+                            val prioritizedDevices = visibleDevices.map { device ->
                                 val assessment = DeviceClassifier.assess(device)
                                 val capabilities = CapabilityRegistry.describe(device, assessment)
                                 Triple(device, assessment, capabilities)
@@ -514,9 +525,10 @@ class MainActivity : ComponentActivity() {
                                     capabilities.stage == CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED ||
                                     capabilities.stage == CapabilityStage.CONTROL_READY ||
                                     capabilities.stage == CapabilityStage.PAIRING_REQUIRED
-                            }.sortedByDescending { (_, _, capabilities) ->
-                                capabilities.stage == CapabilityStage.CONTROL_READY
-                            }
+                            }.sortedWith(
+                                compareByDescending<Triple<DiscoveredDevice, DeviceAssessment, DeviceCapabilities>> { favoriteDeviceIds.contains(it.first.id) }
+                                    .thenByDescending { it.third.stage == CapabilityStage.CONTROL_READY }
+                            )
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -535,7 +547,7 @@ class MainActivity : ComponentActivity() {
                                     )
                                 }
                                 Text(
-                                    "${prioritizedDevices.size} de ${devices.size} dispositivos exibidos",
+                                    "${prioritizedDevices.size} de ${visibleDevices.size} dispositivos exibidos • ${favoriteDeviceIds.size} favoritos",
                                     style = MaterialTheme.typography.labelSmall
                                 )
                             }
@@ -548,7 +560,7 @@ class MainActivity : ComponentActivity() {
                                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     items(prioritizedDevices, key = { it.first.id }) { (device, assessment, capabilities) ->
                                         val reportedIdentity = DeviceIdentityDetails.from(device.dialDescription, device.castMetadata)
-                                        val displayName = reportedIdentity.friendlyName ?: device.name
+                                        val displayName = devicePreferencesStore.alias(device.id) ?: reportedIdentity.friendlyName ?: device.name
                                         val expanded = device.id in expandedDeviceIds
                                         val androidTvTarget = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
                                         val paired = androidTvTarget != null && remember(androidTvIdentityRevision, androidTvTarget) {
@@ -569,15 +581,31 @@ class MainActivity : ComponentActivity() {
                                                 ) {
                                                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                                         Text(displayName, style = MaterialTheme.typography.titleMedium)
+                                                        if (devicePreferencesStore.alias(device.id) != null) Text(device.name, style = MaterialTheme.typography.labelSmall)
                                                         Text(
                                                             listOfNotNull(assessment.ecosystem, assessment.category.label).joinToString(" • "),
                                                             style = MaterialTheme.typography.labelSmall
                                                         )
                                                         Text(capabilities.stage.label, style = MaterialTheme.typography.labelSmall)
                                                     }
-                                                    TextButton(onClick = {
-                                                        expandedDeviceIds = if (expanded) expandedDeviceIds - device.id else expandedDeviceIds + device.id
-                                                    }) { Text(if (expanded) "Recolher" else "Detalhes") }
+                                                    Column(horizontalAlignment = Alignment.End) {
+                                                        TextButton(onClick = {
+                                                            val favorite = device.id !in favoriteDeviceIds
+                                                            devicePreferencesStore.setFavorite(device.id, favorite)
+                                                            favoriteDeviceIds = if (favorite) favoriteDeviceIds + device.id else favoriteDeviceIds - device.id
+                                                        }) { Text(if (device.id in favoriteDeviceIds) "★" else "☆") }
+                                                        TextButton(onClick = {
+                                                            renameValue = devicePreferencesStore.alias(device.id).orEmpty()
+                                                            pendingRenameDevice = device
+                                                        }) { Text("Apelido") }
+                                                        TextButton(onClick = {
+                                                            devicePreferencesStore.ignore(device.id, device.name)
+                                                            ignoredDeviceIds = devicePreferencesStore.ignoredDevices().keys
+                                                        }) { Text("Ignorar") }
+                                                        TextButton(onClick = {
+                                                            expandedDeviceIds = if (expanded) expandedDeviceIds - device.id else expandedDeviceIds + device.id
+                                                        }) { Text(if (expanded) "Recolher" else "Detalhes") }
+                                                    }
                                                 }
                                                 if (androidTvTarget != null) {
                                                     Button(
@@ -644,6 +672,67 @@ class MainActivity : ComponentActivity() {
             }
 
 
+
+            pendingRenameDevice?.let { device ->
+                AlertDialog(
+                    onDismissRequest = { pendingRenameDevice = null },
+                    title = { Text("Apelido do dispositivo") },
+                    text = {
+                        OutlinedTextField(
+                            value = renameValue,
+                            onValueChange = { renameValue = it.take(48) },
+                            label = { Text("Nome personalizado") },
+                            placeholder = { Text(device.name) },
+                            singleLine = true
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            devicePreferencesStore.setAlias(device.id, renameValue)
+                            pendingRenameDevice = null
+                        }) { Text("Salvar") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = {
+                            renameValue = ""
+                            devicePreferencesStore.setAlias(device.id, null)
+                            pendingRenameDevice = null
+                        }) { Text("Remover apelido") }
+                    }
+                )
+            }
+
+            if (showIgnoredDevices) {
+                val ignored = devicePreferencesStore.ignoredDevices()
+                AlertDialog(
+                    onDismissRequest = { showIgnoredDevices = false },
+                    title = { Text("Dispositivos ignorados") },
+                    text = {
+                        if (ignored.isEmpty()) {
+                            Text("Nenhum dispositivo ignorado.")
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ignored.forEach { (id, name) ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                        TextButton(onClick = {
+                                            devicePreferencesStore.restore(id)
+                                            ignoredDeviceIds = devicePreferencesStore.ignoredDevices().keys
+                                        }) { Text("Restaurar") }
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        TextButton(onClick = { showIgnoredDevices = false }) { Text("Fechar") }
+                    }
+                )
+            }
 
             pendingAndroidTv?.let { device ->
                 val target = AndroidTvRemoteTargetPolicy.fromDiscovered(device)
