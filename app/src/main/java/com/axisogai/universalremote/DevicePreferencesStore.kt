@@ -51,6 +51,26 @@ internal class DevicePreferencesStore(context: Context) {
             id to value
         }.toMap()
 
+    /** Remembers that this Fire TV has already been approved in the app UI. */
+    @Synchronized
+    fun isFireTvAuthorized(deviceId: String): Boolean =
+        preferences.getBoolean(key("fire_tv_authorized", deviceId), false)
+
+    @Synchronized
+    fun setFireTvAuthorized(deviceId: String, authorized: Boolean) {
+        val editor = preferences.edit()
+        val preferenceKey = key("fire_tv_authorized", deviceId)
+        if (authorized) editor.putBoolean(preferenceKey, true) else editor.remove(preferenceKey)
+        check(editor.commit()) { "Could not persist Fire TV authorization state." }
+    }
+
+    @Synchronized
+    fun clearFireTvAuthorizations() {
+        val editor = preferences.edit()
+        preferences.all.keys.filter { it.startsWith("fire_tv_authorized:") }.forEach(editor::remove)
+        check(editor.commit()) { "Could not clear Fire TV authorization state." }
+    }
+
     private fun key(kind: String, deviceId: String): String =
         "$kind:${Base64.encodeToString(deviceId.toByteArray(Charsets.UTF_8), Base64.NO_WRAP or Base64.URL_SAFE)}"
 
