@@ -36,7 +36,7 @@ internal object FireTvAdbPacketCodec {
         return output
     }
 
-    fun decode(frame: ByteArray): FireTvAdbPacket {
+    fun decode(frame: ByteArray, validateChecksum: Boolean = true): FireTvAdbPacket {
         require(frame.size >= HEADER_BYTES) { "ADB frame is shorter than its header." }
         val command = getIntLe(frame, 0)
         val arg0 = getIntLe(frame, 4)
@@ -50,12 +50,14 @@ internal object FireTvAdbPacketCodec {
         require(frame.size == HEADER_BYTES + dataLength) { "ADB frame length does not match its header." }
 
         val payload = frame.copyOfRange(HEADER_BYTES, frame.size)
-        require(checksum(payload) == dataChecksum) { "ADB packet checksum is invalid." }
+        if (validateChecksum) {
+            require(checksum(payload) == dataChecksum) { "ADB packet checksum is invalid." }
+        }
         return FireTvAdbPacket(command, arg0, arg1, payload)
     }
 
     /** Reads exactly one frame and validates its header before allocating the payload buffer. */
-    fun read(input: InputStream): FireTvAdbPacket {
+    fun read(input: InputStream, validateChecksum: Boolean = true): FireTvAdbPacket {
         val header = ByteArray(HEADER_BYTES)
         readFully(input, header)
         val command = getIntLe(header, 0)
@@ -65,7 +67,7 @@ internal object FireTvAdbPacketCodec {
         val frame = ByteArray(HEADER_BYTES + length)
         header.copyInto(frame)
         if (length > 0) readFully(input, frame, HEADER_BYTES, length)
-        return decode(frame)
+        return decode(frame, validateChecksum)
     }
 
     fun write(output: OutputStream, packet: FireTvAdbPacket) {
