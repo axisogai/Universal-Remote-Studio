@@ -2,7 +2,6 @@ package com.axisogai.universalremote
 
 import android.os.Bundle
 import android.content.Intent
-import android.view.ContextThemeWrapper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -288,10 +287,14 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 AndroidView(
                                     factory = { context ->
-                                        // MediaRouter 1.9.1 wraps contexts with opaque fallback colors
-                                        // before deriving button theme colors, including Compose host contexts.
-                                        MediaRouteButton(context).also {
-                                            CastButtonFactory.setUpMediaRouteButton(context, it)
+                                        // Compose host contexts may expose transparent colorPrimary.
+                                        // Supply explicit opaque AppCompat/Android theme colors to MediaRouter.
+                                        val castContext = android.view.ContextThemeWrapper(
+                                            context,
+                                            R.style.CastButtonTheme
+                                        )
+                                        MediaRouteButton(castContext).also {
+                                            CastButtonFactory.setUpMediaRouteButton(castContext, it)
                                         }
                                     },
                                     modifier = Modifier.padding(4.dp)
