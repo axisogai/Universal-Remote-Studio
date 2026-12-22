@@ -23,6 +23,7 @@ Detalhes dos protocolos e requisitos de compatibilidade: [docs/COMPATIBILITY.md]
 
 ## Estado atual
 - Base Android e interface inicial.
+- Preferências persistentes por dispositivo: favoritos, apelidos e lista de ignorados restaurável; os dados são locais e independentes das credenciais de pareamento.
 - Descoberta DNS-SD/mDNS e SSDP/UPnP.
 - Classificação conservadora por serviços anunciados.
 - Roku: consulta de identificação somente leitura e controle por teclas ECP predefinidas integrados à interface. Validação em Roku físico ainda pendente.
