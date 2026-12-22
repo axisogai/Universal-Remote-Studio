@@ -558,7 +558,11 @@ class MainActivity : ComponentActivity() {
                             }
                             if (prioritizedDevices.isEmpty()) {
                                 Text(
-                                    if (showOnlyConnectable) "Nenhum dispositivo com controle implementado foi encontrado. Selecione “Todos” para ver os demais." else "Nenhum dispositivo encontrado.",
+                                    when {
+                                        visibleDevices.isEmpty() && ignoredDeviceIds.isNotEmpty() -> "Todos os dispositivos encontrados estão ignorados. Abra “Ignorados” para restaurar algum."
+                                        showOnlyConnectable -> "Nenhum dispositivo com controle implementado foi encontrado. Selecione “Todos” para ver os demais."
+                                        else -> "Nenhum dispositivo encontrado."
+                                    },
                                     style = MaterialTheme.typography.bodyMedium
                                 )
                             } else {
