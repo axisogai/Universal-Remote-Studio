@@ -23,7 +23,7 @@ internal class FireTvAdbShellChannel(
     @Synchronized
     fun sendKey(key: FireTvRemoteKey) {
         val localId = nextLocalId.getAndUpdate { current -> if (current == Int.MAX_VALUE) 1 else current + 1 }
-        val service = (FireTvAdbCommandPolicy.commandFor(key) + "\u0000").toByteArray(Charsets.US_ASCII)
+        // ADB OPEN expects a service selector; a bare command is not a valid shell service.\n        val service = ("shell:" + FireTvAdbCommandPolicy.commandFor(key) + "\u0000").toByteArray(Charsets.US_ASCII)
         require(service.size <= peerMaxDataBytes) { "ADB service request exceeds peer payload limit." }
 
         FireTvAdbPacketCodec.write(
