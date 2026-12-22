@@ -6,6 +6,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.DatagramPacket
 import java.net.DatagramSocket
+import java.net.MulticastSocket
 import java.net.InetAddress
 import java.net.SocketTimeoutException
 import java.nio.charset.StandardCharsets
@@ -22,7 +23,11 @@ class SsdpDiscovery {
     private var activeSocket: DatagramSocket? = null
 
     suspend fun discover(onDevice: (DiscoveredDevice) -> Unit) = withContext(Dispatchers.IO) {
-        val socket = DatagramSocket()
+        val socket = MulticastSocket(null).apply {
+            reuseAddress = true
+            bind(java.net.InetSocketAddress(SSDP_PORT))
+            joinGroup(InetAddress.getByName(SSDP_ADDRESS))
+        }
         activeSocket = socket
 
         try {
@@ -94,7 +99,9 @@ internal fun parseSsdpDevice(response: String, sourceAddress: String): Discovere
     if (response.length > MAX_SSDP_RESPONSE_CHARS) return null
     val lines = response.split("\r\n", "\n")
     val statusLine = lines.firstOrNull()?.trimEnd('\r').orEmpty()
-    if (!SSDP_STATUS_LINE.matches(statusLine)) return null
+    val isSearchResponse = SSDP_STATUS_LINE.matches(statusLine)
+    val isNotify = SSDP_NOTIFY_LINE.matches(statusLine)
+    if (!isSearchResponse && !isNotify) return null
 
     val headers = linkedMapOf<String, String>()
     for (line in lines.drop(1)) {
@@ -111,13 +118,15 @@ internal fun parseSsdpDevice(response: String, sourceAddress: String): Discovere
         if (headers.putIfAbsent(name, value) != null) return null
     }
 
-    val serviceType = headers["st"]?.takeIf { it.isNotBlank() } ?: return null
+    val serviceType = (headers["st"] ?: headers["nt"])?.takeIf { it.isNotBlank() } ?: return null
+    val server = headers["server"].orEmpty()
+    if (isNotify && !server.contains("samsung", ignoreCase = true)) return null
     val uniqueServiceName = headers["usn"]?.takeIf { it.isNotBlank() }
         ?: "$sourceAddress|$serviceType"
     return DiscoveredDevice(
         id = "ssdp:$uniqueServiceName",
-        name = headers["server"].orEmpty().ifBlank { "Dispositivo UPnP" },
-        serviceType = "SSDP • $serviceType",
+        name = server.ifBlank { "Dispositivo UPnP" },
+        serviceType = "SSDP • $serviceType${if (server.contains("samsung", ignoreCase = true)) " • $server" else ""}",
         host = sourceAddress,
         dialLocation = headers["location"]?.takeIf { serviceType.equals("urn:dial-multiscreen-org:service:dial:1", true) }
     )
@@ -125,4 +134,5 @@ internal fun parseSsdpDevice(response: String, sourceAddress: String): Discovere
 
 private const val MAX_SSDP_RESPONSE_CHARS = 8 * 1024
 private val SSDP_STATUS_LINE = Regex("HTTP/1\\.[01] 200(?: [^\\r\\n]*)?")
+private val SSDP_NOTIFY_LINE = Regex("NOTIFY \\* HTTP/1\\.[01]")
 private val SSDP_HEADER_NAME = Regex("[!#$%&'*+.^_`|~0-9a-z-]+")
