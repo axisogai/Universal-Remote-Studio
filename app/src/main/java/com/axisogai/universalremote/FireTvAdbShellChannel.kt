@@ -11,7 +11,8 @@ import java.util.concurrent.atomic.AtomicInteger
 internal class FireTvAdbShellChannel(
     private val input: InputStream,
     private val output: OutputStream,
-    private val peerMaxDataBytes: Int
+    private val peerMaxDataBytes: Int,
+    private val validateChecksum: Boolean = true
 ) {
     private val nextLocalId = AtomicInteger(1)
 
@@ -34,7 +35,7 @@ internal class FireTvAdbShellChannel(
         var opened = false
         var receivedBytes = 0
         while (true) {
-            val packet = FireTvAdbPacketCodec.read(input)
+            val packet = FireTvAdbPacketCodec.read(input, validateChecksum)
             when (packet.command) {
                 FireTvAdbPacketCodec.OKAY -> {
                     require(!opened && packet.arg0 > 0 && packet.arg1 == localId) {
