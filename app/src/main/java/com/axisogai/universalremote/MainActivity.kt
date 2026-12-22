@@ -1232,6 +1232,7 @@ class MainActivity : ComponentActivity() {
                                                 activeAndroidTvConnection?.close()
                                                 activeAndroidTvConnection = connected
                                                 connectedAndroidTvHost = target.host
+                                                selectedRemote = "android"
                                                 androidTvActiveFeatures = connected.activeFeatures
                                                 androidTvResult = "Pareamento concluído e conexão segura estabelecida com ${target.host}."
                                             },
