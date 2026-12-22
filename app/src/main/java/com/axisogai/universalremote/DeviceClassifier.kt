@@ -27,7 +27,7 @@ object DeviceClassifier {
 
         return when {
             "_samsungmsf._tcp" in signature || "samsung.com:device:remotecontrolreceiver" in signature ||
-                ("samsung" in signature && "tizen" in signature) ->
+                ("samsung" in signature && ("tizen" in signature || "upnp" in signature || "urn:dial-multiscreen-org:service:dial" in signature)) ->
                 DeviceAssessment(DeviceCategory.TELEVISION, "Samsung Smart TV", "Serviço Samsung mDNS anunciado; modelo ainda não confirmado")
 
             "_googlecast._tcp" in signature ->
