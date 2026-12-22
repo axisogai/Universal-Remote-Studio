@@ -121,6 +121,7 @@ class MainActivity : ComponentActivity() {
             var samsungBusy by remember { mutableStateOf(false) }
             var samsungKeyBusy by remember { mutableStateOf(false) }
             var samsungResult by remember { mutableStateOf<String?>(null) }
+            var selectedRemote by remember { mutableStateOf<String?>(null) }
             var showOnlyConnectable by remember { mutableStateOf(true) }
             var deviceSearchQuery by remember { mutableStateOf("") }
             var expandedDeviceIds by remember { mutableStateOf(setOf<String>()) }
@@ -206,6 +207,7 @@ class MainActivity : ComponentActivity() {
                                 activeAndroidTvConnection?.close()
                                 activeAndroidTvConnection = connection
                                 connectedAndroidTvHost = target.host
+                                selectedRemote = "android"
                                 androidTvActiveFeatures = connection.activeFeatures
                                 androidTvResult = "Conectado com segurança a ${device.name}."
                             },
@@ -306,6 +308,7 @@ class MainActivity : ComponentActivity() {
                             activeSamsungConnection?.close()
                             activeSamsungConnection = connection
                             connectedSamsungHost = host
+                            selectedRemote = "samsung"
                             samsungResult = "Conectado à Samsung. Autorização salva para as próximas conexões."
                         },
                         onFailure = { error ->
@@ -1174,6 +1177,7 @@ class MainActivity : ComponentActivity() {
                                             activeFireTvConnection?.close()
                                             activeFireTvConnection = connection
                                             connectedFireTvHost = selected.host
+                                            selectedRemote = "fire"
                                             fireTvResult = "Conexão ADB autenticada com ${selected.name}. Nenhum comando foi enviado."
                                         },
                                         onFailure = { error ->
@@ -1212,6 +1216,7 @@ class MainActivity : ComponentActivity() {
                     confirmButton = {
                         TextButton(onClick = {
                             rokuControlDevice = device
+                            selectedRemote = "roku"
                             pendingRokuControl = null
                             rokuResult = "Controle local ativado para ${device.name}. Nenhuma tecla foi enviada ainda."
                         }) { Text("Ativar") }
