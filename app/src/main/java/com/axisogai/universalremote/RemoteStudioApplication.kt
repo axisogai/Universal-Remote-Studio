@@ -47,7 +47,7 @@ internal object CrashReportStore {
     fun read(context: android.content.Context): String? =
         runCatching {
             File(context.filesDir, FILE_NAME)
-                .takeIf { it.isFile && it.length() in 1..1_000_000 }
+                .takeIf { it.isFile && it.length() in 1L..1_000_000L }
                 ?.readText(Charsets.UTF_8)
         }.getOrNull()
 
