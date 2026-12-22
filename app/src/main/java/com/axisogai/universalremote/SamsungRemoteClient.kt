@@ -107,7 +107,7 @@ internal class SamsungRemoteClient(private val identities: SamsungRemoteIdentity
         val socketRef = java.util.concurrent.atomic.AtomicReference<WebSocket?>()
         val listener = object : WebSocketListener() {
             override fun onOpen(webSocket: WebSocket, response: Response) {
-                webSocket.send(JSONObject().put("method", "ms.channel.connect").toString())
+                // Samsung emits ms.channel.connect (and the one-time token) after the socket opens.
             }
             override fun onMessage(webSocket: WebSocket, text: String) {
                 runCatching {
