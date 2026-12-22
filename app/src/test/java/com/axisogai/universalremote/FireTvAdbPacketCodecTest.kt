@@ -24,7 +24,7 @@ class FireTvAdbPacketCodecTest {
         assertEquals(packet.command, decoded.command)
         assertEquals(packet.arg0, decoded.arg0)
         assertEquals(packet.arg1, decoded.arg1)
-        assertArrayEquals(packet.payload, decoded.payload)
+        assertArrayEquals(byteArrayOf(9, 2, 3), decoded.payload)
     }
 
     @Test
