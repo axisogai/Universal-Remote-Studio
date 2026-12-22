@@ -54,4 +54,31 @@ class CapabilityRegistryTest {
         assertTrue(summary.availableNow.none { it.contains("ADB") })
         assertTrue(summary.limitations.any { it.contains("não confirma que o dispositivo é Amazon Fire TV") })
     }
+    @Test
+    fun genericDialInstanceNamedFireTvDoesNotExposeAdb() {
+        val device = DiscoveredDevice("n", "Fire TV Stick sala", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.15")
+        val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
+        assertEquals(CapabilityStage.IDENTIFIED, summary.stage)
+        assertTrue(summary.availableNow.none { it.contains("ADB") })
+    }
+
+    @Test
+    fun whisperplayInstanceNameAloneDoesNotExposeFireTvAdb() {
+        val device = DiscoveredDevice("w", "Whisperplay", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.16")
+        val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
+        assertEquals(CapabilityStage.IDENTIFIED, summary.stage)
+        assertTrue(summary.availableNow.none { it.contains("ADB") })
+    }
+
+    @Test
+    fun fireTvReportedByDialDescriptionExposesAuthorizedAdbPath() {
+        val device = DiscoveredDevice(
+            "fd", "Receiver", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.17",
+            dialDescription = DialDeviceDescription("Living Room", "Amazon", "Fire TV Stick 4K", "AFTMM", null)
+        )
+        val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
+        assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
+        assertTrue(summary.availableNow.any { it.contains("Conexão ADB autorizada") })
+    }
+
 }

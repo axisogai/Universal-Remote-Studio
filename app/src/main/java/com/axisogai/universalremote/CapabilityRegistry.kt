@@ -20,7 +20,7 @@ data class DeviceCapabilitySummary(
 /** Describes only capabilities implemented and justified by the discovered service. */
 object CapabilityRegistry {
     fun describe(device: DiscoveredDevice, assessment: DeviceAssessment): DeviceCapabilitySummary {
-        val signature = "${device.serviceType} ${device.name}".lowercase()
+        val signature = "${device.serviceType} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.friendlyName.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
         return when {
             "roku:ecp" in signature || "urn:roku-com:device:player" in signature ->
                 DeviceCapabilitySummary(
