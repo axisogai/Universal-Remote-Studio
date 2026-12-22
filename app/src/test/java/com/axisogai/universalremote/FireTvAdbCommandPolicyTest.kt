@@ -44,5 +44,8 @@ class FireTvAdbCommandPolicyTest {
         assertEquals("input keyevent 19", FireTvAdbCommandPolicy.commandFor(FireTvRemoteKey.DPAD_UP))
         assertEquals("input keyevent 3", FireTvAdbCommandPolicy.commandFor(FireTvRemoteKey.HOME))
         assertEquals("input keyevent 164", FireTvAdbCommandPolicy.commandFor(FireTvRemoteKey.MUTE))
+        assertEquals("input keyevent 26", FireTvAdbCommandPolicy.commandFor(FireTvRemoteKey.POWER))
+        assertEquals("input keyevent 176", FireTvAdbCommandPolicy.commandFor(FireTvRemoteKey.SETTINGS))
+        assertEquals("input keyevent 166", FireTvAdbCommandPolicy.commandFor(FireTvRemoteKey.CHANNEL_UP))
     }
 }
