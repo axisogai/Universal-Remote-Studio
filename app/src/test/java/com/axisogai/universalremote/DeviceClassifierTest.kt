@@ -62,6 +62,24 @@ class DeviceClassifierTest {
     }
 
     @Test
+    fun doesNotInferFireTvFromGenericDialInstanceName() {
+        val result = DeviceClassifier.assess(
+            DiscoveredDevice("8", "Fire TV Stick sala", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.9")
+        )
+        assertEquals("DIAL (Fire TV possível)", result.ecosystem)
+    }
+
+    @Test
+    fun identifiesFireTvFromReportedDialManufacturerAndModel() {
+        val device = DiscoveredDevice(
+            "9", "Receiver", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.10",
+            dialDescription = DialDeviceDescription("Living Room", "Amazon", "Fire TV Stick 4K", "AFTMM", null)
+        )
+        val result = DeviceClassifier.assess(device)
+        assertEquals("Amazon Fire TV", result.ecosystem)
+    }
+
+    @Test
     fun unknownServiceDoesNotGuessBrandOrCategory() {
         val result = DeviceClassifier.assess(
             DiscoveredDevice("4", "Unknown", "SSDP • ssdp:all", "192.168.1.5")

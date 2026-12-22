@@ -487,6 +487,12 @@ class MainActivity : ComponentActivity() {
                                                 reportedIdentity.friendlyName ?: device.name,
                                                 style = MaterialTheme.typography.titleMedium
                                             )
+                                            if (reportedIdentity.friendlyName == null && device.serviceType.startsWith("mDNS")) {
+                                                Text(
+                                                    "Nome da instância mDNS; não confirma fabricante ou modelo",
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
                                             reportedIdentity.manufacturer?.let {
                                                 Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall)
                                             }

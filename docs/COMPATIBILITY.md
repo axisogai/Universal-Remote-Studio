@@ -19,7 +19,7 @@ Fonte oficial: https://developer.roku.com/dev/docs/external-control-api
 ## Amazon Fire TV / Fire TV Stick
 - Descoberta: mDNS consulta o serviço `_amzn-wplay._tcp.` e SSDP envia M-SEARCH com o alvo DIAL `urn:dial-multiscreen-org:service:dial:1`, além de `ssdp:all`.
 - Amazon documenta que Fire TV implementa DIAL por meio do serviço Whisperplay. Uma resposta DIAL genérica, porém, não prova que o equipamento seja Fire TV; a classificação permanece conservadora até haver assinatura Amazon/Whisperplay confiável.
-- A consulta de descrição DIAL obtém fabricante, nome amigável e modelo quando o equipamento os anuncia. A lista apresenta fabricante/modelo apenas quando informados: se `modelName` estiver ausente, usa `modelNumber` como identificação visível; não duplica o código quando ele coincide com o nome. A interface identifica a origem como metadado declarado pelo dispositivo via DIAL. Esses dados não provam que o controle esteja disponível.
+- A consulta de descrição DIAL obtém fabricante, nome amigável e modelo quando o equipamento os anuncia. O nome da instância mDNS/SSDP é exibido apenas como nome anunciado pelo serviço: nunca é usado isoladamente para inferir fabricante, família Fire TV ou modelo comercial. A lista apresenta fabricante/modelo apenas quando informados: se `modelName` estiver ausente, usa `modelNumber` como identificação visível; não duplica o código quando ele coincide com o nome. A interface identifica a origem como metadado declarado pelo dispositivo via DIAL. Esses dados não provam que o controle esteja disponível.
 - DIAL permite descobrir e iniciar aplicativos compatíveis na mesma rede. Não é protocolo de streaming de tela e não oferece navegação universal dos menus do Fire TV.
 - A Amazon não documenta uma API pública de controle remoto genérico para aplicativos de terceiros. Por isso, a trilha de controle considerada é ADB opcional, como interface de desenvolvimento, e não uma API remota oficial de consumo.
 - Para ADB pela rede, a documentação Amazon exige ativar ADB Debugging no Fire TV, conectar à mesma rede e autorizar a chave RSA do host no diálogo exibido na televisão. A Amazon documenta portas TCP entre 5555 e 5585. O app não ativará a depuração, não fará varredura dessas portas e não tentará parear silenciosamente.
@@ -53,7 +53,7 @@ Fontes oficiais:
 - https://developers.google.com/cast/docs/android_sender/integrate
 
 ## Android TV / Google TV Remote
-- A presença do serviço `_androidtvremote2._tcp.` indica um endpoint do ecossistema Android TV Remote.
+- A presença do serviço `_androidtvremote2._tcp.` indica um endpoint do ecossistema Android TV Remote. O nome da instância mDNS pode ser mostrado como rótulo anunciado, mas não comprova fabricante nem modelo comercial.
 - O serviço mDNS `_androidtvremote2._tcp.` é resolvido e o app conserva o endereço e a porta anunciada (esperada TCP 6466 para a sessão Remote v2).
 - O protocolo Remote v2 usa uma conexão TLS de pareamento na porta TCP 6467, com código temporário mostrado na TV, seguida de uma sessão TLS separada para comandos na porta TCP 6466. As mensagens são protobuf com prefixo varint de comprimento.
 - O app implementa o pareamento TLS/protobuf: gera uma identidade RSA por TV no Android Keystore, recebe o código temporário de seis caracteres exibido na televisão e valida o segredo antes de armazenar a impressão digital SHA-256 do certificado da TV.

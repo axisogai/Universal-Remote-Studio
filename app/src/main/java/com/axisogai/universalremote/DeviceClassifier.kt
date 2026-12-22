@@ -23,7 +23,7 @@ data class DeviceAssessment(
  */
 object DeviceClassifier {
     fun assess(device: DiscoveredDevice): DeviceAssessment {
-        val signature = "${device.serviceType} ${device.name} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
+        val signature = "${device.serviceType} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.friendlyName.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
 
         return when {
             "_googlecast._tcp" in signature ->
