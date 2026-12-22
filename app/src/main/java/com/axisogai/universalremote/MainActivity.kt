@@ -466,6 +466,9 @@ class MainActivity : ComponentActivity() {
                                 "fire" -> {
                                     Text("Amazon Fire TV", style = MaterialTheme.typography.titleLarge)
                                     fireTvResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                    if (activeSamsungConnection?.isConnected == true) {
+                                        samsungResult?.let { Text("TV Samsung: $it", style = MaterialTheme.typography.bodySmall) }
+                                    }
                                     RemoteButtonRow(listOf(
                                         "⏻ Energia" to { sendFireTvControlKey(FireTvRemoteKey.POWER) },
                                         "Config." to { sendFireTvKey(FireTvRemoteKey.SETTINGS) }
