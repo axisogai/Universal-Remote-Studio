@@ -43,12 +43,13 @@ class DeviceClassifierTest {
     }
 
     @Test
-    fun identifiesAmazonFireTvOnlyWhenAmazonSignatureIsPresent() {
+    fun doesNotInferFireTvFromWhisperplayInstanceNameAlone() {
         val result = DeviceClassifier.assess(
             DiscoveredDevice("5", "Whisperplay", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.6")
         )
         assertEquals(DeviceCategory.STREAMING, result.category)
-        assertEquals("Amazon Fire TV", result.ecosystem)
+        assertEquals("DIAL (Fire TV possível)", result.ecosystem)
+        assertEquals("Protocolo de descoberta identificado; fabricante não confirmado", result.identityConfidence)
     }
 
     @Test
