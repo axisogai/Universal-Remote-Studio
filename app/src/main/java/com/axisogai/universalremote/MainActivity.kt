@@ -360,6 +360,21 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            fun sendFireTvControlKey(key: FireTvRemoteKey) {
+                val samsungKey = when (key) {
+                    FireTvRemoteKey.POWER -> SamsungRemoteKey.POWER
+                    FireTvRemoteKey.VOLUME_UP -> SamsungRemoteKey.VOLUME_UP
+                    FireTvRemoteKey.VOLUME_DOWN -> SamsungRemoteKey.VOLUME_DOWN
+                    FireTvRemoteKey.MUTE -> SamsungRemoteKey.MUTE
+                    else -> null
+                }
+                if (samsungKey != null && activeSamsungConnection?.isConnected == true) {
+                    sendSamsungKey(samsungKey)
+                } else {
+                    sendFireTvKey(key)
+                }
+            }
+
             RemoteStudioTheme {
                 Scaffold(
                     topBar = {
@@ -452,7 +467,7 @@ class MainActivity : ComponentActivity() {
                                     Text("Amazon Fire TV", style = MaterialTheme.typography.titleLarge)
                                     fireTvResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                                     RemoteButtonRow(listOf(
-                                        "⏻ Energia" to { sendFireTvKey(FireTvRemoteKey.POWER) },
+                                        "⏻ Energia" to { sendFireTvControlKey(FireTvRemoteKey.POWER) },
                                         "Config." to { sendFireTvKey(FireTvRemoteKey.SETTINGS) }
                                     ), !fireTvKeyBusy)
                                     RemoteDirectionPad(
@@ -474,9 +489,9 @@ class MainActivity : ComponentActivity() {
                                         "⏩" to { sendFireTvKey(FireTvRemoteKey.FAST_FORWARD) }
                                     ), !fireTvKeyBusy)
                                     RemoteButtonRow(listOf(
-                                        "Vol −" to { sendFireTvKey(FireTvRemoteKey.VOLUME_DOWN) },
-                                        "Mudo" to { sendFireTvKey(FireTvRemoteKey.MUTE) },
-                                        "Vol +" to { sendFireTvKey(FireTvRemoteKey.VOLUME_UP) }
+                                        "Vol −" to { sendFireTvControlKey(FireTvRemoteKey.VOLUME_DOWN) },
+                                        "Mudo" to { sendFireTvControlKey(FireTvRemoteKey.MUTE) },
+                                        "Vol +" to { sendFireTvControlKey(FireTvRemoteKey.VOLUME_UP) }
                                     ), !fireTvKeyBusy)
                                     RemoteButtonRow(listOf(
                                         "Canal −" to { sendFireTvKey(FireTvRemoteKey.CHANNEL_DOWN) },
@@ -854,9 +869,9 @@ class MainActivity : ComponentActivity() {
                                         Button(onClick = { sendFireTvKey(FireTvRemoteKey.FAST_FORWARD) }, enabled = !fireTvKeyBusy) { Text("⏩") }
                                     }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.VOLUME_DOWN) }, enabled = !fireTvKeyBusy) { Text("Vol −") }
-                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.MUTE) }, enabled = !fireTvKeyBusy) { Text("Mudo") }
-                                        Button(onClick = { sendFireTvKey(FireTvRemoteKey.VOLUME_UP) }, enabled = !fireTvKeyBusy) { Text("Vol +") }
+                                        Button(onClick = { sendFireTvControlKey(FireTvRemoteKey.VOLUME_DOWN) }, enabled = !fireTvKeyBusy) { Text("Vol −") }
+                                        Button(onClick = { sendFireTvControlKey(FireTvRemoteKey.MUTE) }, enabled = !fireTvKeyBusy) { Text("Mudo") }
+                                        Button(onClick = { sendFireTvControlKey(FireTvRemoteKey.VOLUME_UP) }, enabled = !fireTvKeyBusy) { Text("Vol +") }
                                     }
                                     Button(
                                         onClick = { pendingForgetFireTvIdentity = true },
