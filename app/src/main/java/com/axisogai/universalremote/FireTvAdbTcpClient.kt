@@ -43,7 +43,8 @@ internal class FireTvAdbConnection internal constructor(
     private val shellChannel = FireTvAdbShellChannel(
         socket.getInputStream(),
         socket.getOutputStream(),
-        peerMaxDataBytes
+        peerMaxDataBytes,
+        validateChecksum = false
     )
 
     @Volatile
