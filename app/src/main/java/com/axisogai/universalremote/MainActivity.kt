@@ -2,6 +2,7 @@ package com.axisogai.universalremote
 
 import android.os.Bundle
 import android.content.Intent
+import android.view.ContextThemeWrapper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -287,8 +288,15 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 AndroidView(
                                     factory = { context ->
-                                        MediaRouteButton(context).also {
-                                            CastButtonFactory.setUpMediaRouteButton(context.applicationContext, it)
+                                        // MediaRouter derives contrast colors from the supplied theme.
+                                        // Compose's host context can expose a transparent background (#0),
+                                        // which makes MediaRouteButton throw during construction on some devices.
+                                        val castButtonContext = ContextThemeWrapper(
+                                            context,
+                                            android.R.style.Theme_Material_Light_NoActionBar
+                                        )
+                                        MediaRouteButton(castButtonContext).also {
+                                            CastButtonFactory.setUpMediaRouteButton(castButtonContext, it)
                                         }
                                     },
                                     modifier = Modifier.padding(4.dp)
