@@ -874,7 +874,7 @@ class MainActivity : ComponentActivity() {
                     text = {
                         Text(
                             if (alreadyConnected) "A conexão ADB com ${device.name} será encerrada."
-                            else "O app tentará uma conexão ADB com ${device.name} em ${device.host}, porta TCP 5555. ADB Debugging precisa estar ativado pelo usuário. A TV poderá solicitar autorização da chave RSA. A conexão ADB tradicional não cifra o tráfego após autenticação; use somente uma rede local confiável. Nenhuma tecla ou comando será enviado nesta etapa."
+                            else "Antes de continuar, confirme no Fire TV: Configurações > Meu Fire TV (ou Dispositivo e software) > Opções do desenvolvedor > Depuração ADB = ATIVADA. O Fire TV Stick e o celular precisam estar na mesma rede Wi-Fi. Ao conectar, mantenha a tela do Fire TV ligada e aceite a autorização da chave RSA; marque Sempre permitir apenas se confiar neste celular. O app tentará ADB TCP na porta 5555 do IP descoberto. A conexão ADB tradicional não cifra o tráfego após autenticação; use somente uma rede local confiável. Nenhuma tecla será enviada nesta etapa."
                         )
                     },
                     confirmButton = {
@@ -903,7 +903,16 @@ class MainActivity : ComponentActivity() {
                                             fireTvResult = "Conexão ADB autenticada com ${selected.name}. Nenhum comando foi enviado."
                                         },
                                         onFailure = { error ->
-                                            fireTvResult = "Não foi possível conectar ao Fire TV: ${error.message ?: "falha de comunicação"}. Confirme ADB Debugging, a mesma rede e a autorização RSA."
+                                            val reason = when (error) {
+                                                is java.net.ConnectException ->
+                                                    "A porta TCP 5555 recusou a conexão. Verifique se a Depuração ADB está ativada no Fire TV e se o IP descoberto pertence ao Stick."
+                                                is java.net.SocketTimeoutException ->
+                                                    "O Fire TV não respondeu dentro do prazo. Deixe-o ligado, na mesma rede Wi-Fi, e aceite o aviso de autorização RSA se aparecer."
+                                                is java.net.UnknownHostException ->
+                                                    "O endereço do Fire TV não pôde ser resolvido. Execute uma nova busca de dispositivos."
+                                                else -> error.message ?: "falha de comunicação ou autorização ADB"
+                                            }
+                                            fireTvResult = "Não foi possível conectar ao Fire TV: $reason Se a Depuração ADB já estiver ativa, desligue e ligue essa opção, faça nova busca e tente novamente."
                                         }
                                     )
                                     fireTvBusy = false
