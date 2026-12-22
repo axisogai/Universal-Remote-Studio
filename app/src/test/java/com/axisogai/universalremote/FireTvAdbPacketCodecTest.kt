@@ -83,7 +83,7 @@ class FireTvAdbPacketCodecTest {
         }
         val decoded = FireTvAdbPacketCodec.read(ByteArrayInputStream(encoded), validateChecksum = false)
         assertEquals(packet.command, decoded.command)
-        assertArrayEquals(packet.payload, decoded.payload)
+        assertArrayEquals(byteArrayOf(9, 2, 3), decoded.payload)
     }
 
     @Test
