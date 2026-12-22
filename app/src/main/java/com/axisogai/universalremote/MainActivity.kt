@@ -61,6 +61,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var discovery: NetworkDiscovery
     private lateinit var fireTvService: FireTvAdbConnectionService
     private lateinit var androidTvIdentityStore: AndroidTvIdentityStore
+    private lateinit var samsungIdentityStore: SamsungRemoteIdentityStore
+    private var activeSamsungConnection: SamsungRemoteClient.Connection? = null
+    private var connectedSamsungHost by mutableStateOf<String?>(null)
     private lateinit var devicePreferencesStore: DevicePreferencesStore
     private var castContext: CastContext? = null
     private var activeAndroidTvConnection: AndroidTvRemoteTlsClient.Connection? = null
@@ -98,6 +101,7 @@ class MainActivity : ComponentActivity() {
         discovery = NetworkDiscovery(this)
         fireTvService = FireTvAdbConnectionService(applicationContext)
         androidTvIdentityStore = AndroidTvIdentityStore(applicationContext)
+        samsungIdentityStore = SamsungRemoteIdentityStore(applicationContext)
         devicePreferencesStore = DevicePreferencesStore(applicationContext)
         castContext = runCatching { CastContext.getSharedInstance(applicationContext) }.getOrNull()
         setContent {
@@ -114,6 +118,9 @@ class MainActivity : ComponentActivity() {
             var fireTvBusy by remember { mutableStateOf(false) }
             var fireTvResult by remember { mutableStateOf<String?>(null) }
             var fireTvKeyBusy by remember { mutableStateOf(false) }
+            var samsungBusy by remember { mutableStateOf(false) }
+            var samsungKeyBusy by remember { mutableStateOf(false) }
+            var samsungResult by remember { mutableStateOf<String?>(null) }
             var showOnlyConnectable by remember { mutableStateOf(true) }
             var deviceSearchQuery by remember { mutableStateOf("") }
             var expandedDeviceIds by remember { mutableStateOf(setOf<String>()) }
@@ -245,6 +252,78 @@ class MainActivity : ComponentActivity() {
                         onFailure = { "Falha ao enviar tecla ao Roku: ${it.message ?: "erro de comunicação"}. Verifique a rede e a opção de controle por aplicativos móveis." }
                     )
                     rokuKeyBusy = false
+                }
+            }
+
+
+            fun sendSamsungKey(key: SamsungRemoteKey) {
+                val connection = activeSamsungConnection
+                if (connection == null || !connection.isConnected) {
+                    samsungResult = "A conexão Samsung não está ativa. Reconecte pela lista de dispositivos."
+                    connectedSamsungHost = null
+                    activeSamsungConnection = null
+                    return
+                }
+                if (samsungKeyBusy) return
+                samsungKeyBusy = true
+                lifecycleScope.launch {
+                    val result = runCatching { withContext(Dispatchers.IO) { connection.send(key) } }
+                    result.fold(
+                        onSuccess = { samsungResult = "Comando ${key.samsungKey} enviado à Samsung." },
+                        onFailure = { error ->
+                            connection.close()
+                            if (activeSamsungConnection === connection) {
+                                activeSamsungConnection = null
+                                connectedSamsungHost = null
+                            }
+                            samsungResult = "Falha no controle Samsung: ${error.message ?: "erro de comunicação"}."
+                        }
+                    )
+                    samsungKeyBusy = false
+                }
+            }
+
+            fun connectSamsung(device: DiscoveredDevice) {
+                val host = device.host ?: return
+                if (connectedSamsungHost == host && activeSamsungConnection?.isConnected == true) {
+                    activeSamsungConnection?.close()
+                    activeSamsungConnection = null
+                    connectedSamsungHost = null
+                    samsungResult = "Conexão Samsung encerrada. A autorização foi preservada."
+                    return
+                }
+                if (samsungBusy) return
+                samsungBusy = true
+                samsungResult = if (runCatching { samsungIdentityStore.token(host) }.getOrNull() == null)
+                    "Aguardando autorização única na tela da Samsung. Confirme o aviso na TV."
+                else "Reconectando com a autorização já salva; a TV não deve solicitar novo pareamento."
+                lifecycleScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) { SamsungRemoteClient(samsungIdentityStore).connect(host) }
+                    }
+                    result.fold(
+                        onSuccess = { connection ->
+                            activeSamsungConnection?.close()
+                            activeSamsungConnection = connection
+                            connectedSamsungHost = host
+                            samsungResult = "Conectado à Samsung. Autorização salva para as próximas conexões."
+                        },
+                        onFailure = { error ->
+                            samsungResult = "Não foi possível conectar à Samsung: ${error.message ?: "erro de comunicação"}. Se a TV exibir autorização, confirme uma única vez."
+                        }
+                    )
+                    samsungBusy = false
+                }
+            }
+
+            fun wakeSamsung(host: String) {
+                if (samsungBusy) return
+                samsungBusy = true
+                lifecycleScope.launch {
+                    val sent = runCatching { withContext(Dispatchers.IO) { SamsungWakeOnLan.send(host) } }.getOrDefault(false)
+                    samsungResult = if (sent) "Pacote Wake-on-LAN enviado. A inicialização depende de a TV aceitar despertar pela rede."
+                        else "Não foi possível obter o MAC da TV na tabela de rede. Ligue a TV e conecte uma vez antes de testar o despertar."
+                    samsungBusy = false
                 }
             }
 
@@ -470,6 +549,51 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+
+                        if (connectedSamsungHost != null) {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("Controle Samsung • ${connectedSamsungHost}", style = MaterialTheme.typography.titleMedium)
+                                    samsungResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.UP) }, enabled = !samsungKeyBusy) { Text("↑") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.LEFT) }, enabled = !samsungKeyBusy) { Text("←") }
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.ENTER) }, enabled = !samsungKeyBusy) { Text("OK") }
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.RIGHT) }, enabled = !samsungKeyBusy) { Text("→") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.DOWN) }, enabled = !samsungKeyBusy) { Text("↓") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.BACK) }, enabled = !samsungKeyBusy) { Text("Voltar") }
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.HOME) }, enabled = !samsungKeyBusy) { Text("Início") }
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.POWER) }, enabled = !samsungKeyBusy) { Text("Ligar / desligar") }
+                                    }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.VOLUME_DOWN) }, enabled = !samsungKeyBusy) { Text("Vol −") }
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.MUTE) }, enabled = !samsungKeyBusy) { Text("Mudo") }
+                                        Button(onClick = { sendSamsungKey(SamsungRemoteKey.VOLUME_UP) }, enabled = !samsungKeyBusy) { Text("Vol +") }
+                                    }
+                                    Button(onClick = { wakeSamsung(connectedSamsungHost!!) }, enabled = !samsungBusy) { Text("Tentar ligar pela rede") }
+                                    Button(onClick = {
+                                        activeSamsungConnection?.close()
+                                        activeSamsungConnection = null
+                                        connectedSamsungHost = null
+                                        samsungResult = "Desconectado. Autorização única preservada."
+                                    }, enabled = !samsungBusy && !samsungKeyBusy) { Text("Desconectar Samsung") }
+                                }
+                            }
+                        }
+
                         if (connectedFireTvHost != null) {
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
@@ -602,6 +726,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                         val isRoku = assessment.ecosystem?.contains("Roku", ignoreCase = true) == true ||
                                             device.serviceType.contains("roku:ecp", ignoreCase = true)
+                                        val isSamsung = assessment.ecosystem?.contains("Samsung Smart TV", ignoreCase = true) == true ||
+                                            device.serviceType.contains("_samsungmsf", ignoreCase = true)
                                         val isFireTv = assessment.ecosystem?.contains("Amazon Fire TV", ignoreCase = true) == true ||
                                             device.dialDescription?.isAmazonFireTv == true ||
                                             device.serviceType.contains("_amzn-wplay", ignoreCase = true) ||
@@ -666,6 +792,20 @@ class MainActivity : ComponentActivity() {
                                                             onClick = { pendingRokuControl = device },
                                                             enabled = !rokuKeyBusy && rokuControlDevice?.host != device.host
                                                         ) { Text(if (rokuControlDevice?.host == device.host) "Controle ativo" else "Ativar controle Roku") }
+                                                    }
+                                                }
+
+                                                if (isSamsung && !device.host.isNullOrBlank()) {
+                                                    Button(onClick = { connectSamsung(device) }, enabled = !samsungBusy) {
+                                                        Text(
+                                                            when {
+                                                                connectedSamsungHost == device.host && activeSamsungConnection?.isConnected == true -> "Desconectar Samsung"
+                                                                connectedSamsungHost == device.host -> "Reconectar Samsung"
+                                                                else -> if (runCatching { samsungIdentityStore.token(device.host!!) }.getOrNull() != null)
+                                                                    "Conectar Samsung (autorização salva)"
+                                                                else "Autorizar Samsung (uma vez)"
+                                                            }
+                                                        )
                                                     }
                                                 }
                                                 if (isFireTv && !device.host.isNullOrBlank()) {
@@ -1137,6 +1277,9 @@ class MainActivity : ComponentActivity() {
         activeFireTvConnection?.close()
         activeFireTvConnection = null
         connectedFireTvHost = null
+        activeSamsungConnection?.close()
+        activeSamsungConnection = null
+        connectedSamsungHost = null
         activeAndroidTvConnection?.close()
         activeAndroidTvConnection = null
         connectedAndroidTvHost = null
