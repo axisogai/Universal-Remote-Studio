@@ -993,12 +993,12 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 if (androidTvTarget != null) {
                                                     Button(
-                                                        onClick = { pendingAndroidTv = device },
+                                                        onClick = { if (connectedAndroidTvHost == androidTvTarget.host) selectedRemote = "android" else pendingAndroidTv = device },
                                                         enabled = !androidTvBusy && !androidTvKeyBusy
                                                     ) {
                                                         Text(
                                                             when {
-                                                                connectedAndroidTvHost == androidTvTarget.host -> "Desconectar Android TV"
+                                                                connectedAndroidTvHost == androidTvTarget.host -> "Abrir controle Android TV"
                                                                 paired -> "Conectar Android TV"
                                                                 else -> "Parear Android TV / Google TV"
                                                             }
@@ -1020,10 +1020,10 @@ class MainActivity : ComponentActivity() {
                                                 }
 
                                                 if (isSamsung && !device.host.isNullOrBlank()) {
-                                                    Button(onClick = { connectSamsung(device) }, enabled = !samsungBusy) {
+                                                    Button(onClick = { if (connectedSamsungHost == device.host && activeSamsungConnection?.isConnected == true) selectedRemote = "samsung" else connectSamsung(device) }, enabled = !samsungBusy) {
                                                         Text(
                                                             when {
-                                                                connectedSamsungHost == device.host && activeSamsungConnection?.isConnected == true -> "Desconectar Samsung"
+                                                                connectedSamsungHost == device.host && activeSamsungConnection?.isConnected == true -> "Abrir controle Samsung"
                                                                 connectedSamsungHost == device.host -> "Reconectar Samsung"
                                                                 else -> if (runCatching { samsungIdentityStore.token(device.host!!) }.getOrNull() != null)
                                                                     "Conectar Samsung (autorização salva)"
@@ -1037,10 +1037,10 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 if (isFireTv && !device.host.isNullOrBlank()) {
                                                     val fireTvSessionActive = connectedFireTvHost == device.host && activeFireTvConnection?.isConnected == true
-                                                    Button(onClick = { pendingFireTv = device }, enabled = !fireTvBusy) {
+                                                    Button(onClick = { if (fireTvSessionActive) selectedRemote = "fire" else pendingFireTv = device }, enabled = !fireTvBusy) {
                                                         Text(
                                                             when {
-                                                                fireTvSessionActive -> "Desconectar Fire TV"
+                                                                fireTvSessionActive -> "Abrir controle Fire TV"
                                                                 connectedFireTvHost == device.host -> "Reconectar Fire TV"
                                                                 else -> "Conectar ao Fire TV (ADB)"
                                                             }
@@ -1517,6 +1517,45 @@ class MainActivity : ComponentActivity() {
         pendingAndroidTvPairing = null
         pendingAndroidTvTarget = null
         super.onDestroy()
+    }
+}
+
+
+@androidx.compose.runtime.Composable
+private fun RemoteButtonRow(
+    buttons: List<Pair<String, () -> Unit>>,
+    enabled: Boolean
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        buttons.forEach { (label, action) ->
+            Button(onClick = action, enabled = enabled, modifier = Modifier.weight(1f)) {
+                Text(label, maxLines = 1)
+            }
+        }
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun RemoteDirectionPad(
+    enabled: Boolean,
+    up: () -> Unit,
+    left: () -> Unit,
+    center: () -> Unit,
+    right: () -> Unit,
+    down: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Button(onClick = up, enabled = enabled) { Text("▲") }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Button(onClick = left, enabled = enabled) { Text("◀") }
+            Button(onClick = center, enabled = enabled) { Text("OK") }
+            Button(onClick = right, enabled = enabled) { Text("▶") }
+        }
+        Button(onClick = down, enabled = enabled) { Text("▼") }
     }
 }
 
