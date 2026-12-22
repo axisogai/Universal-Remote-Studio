@@ -29,7 +29,10 @@ internal class FireTvAdbHandshake(
 
         var authResponse = 0
         repeat(MAX_HANDSHAKE_PACKETS) {
-            val packet = FireTvAdbPacketCodec.read(input)
+            val packet = FireTvAdbPacketCodec.read(
+                input,
+                validateChecksum = ADB_VERSION < ADB_VERSION_SKIP_CHECKSUM
+            )
             when (packet.command) {
                 FireTvAdbPacketCodec.AUTH -> {
                     require(packet.arg0 == AUTH_TOKEN) { "Unexpected ADB AUTH message type." }
@@ -80,6 +83,7 @@ internal class FireTvAdbHandshake(
 
     private companion object {
         const val ADB_VERSION = 0x01000001
+        const val ADB_VERSION_SKIP_CHECKSUM = 0x01000001
         const val MIN_ADB_VERSION = 0x01000000
         const val AUTH_TOKEN = 1
         const val AUTH_SIGNATURE = 2
