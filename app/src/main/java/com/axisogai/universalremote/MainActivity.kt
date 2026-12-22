@@ -35,6 +35,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -125,6 +126,10 @@ class MainActivity : ComponentActivity() {
             var androidTvIdentityRevision by remember { mutableStateOf(0) }
             var androidTvActiveFeatures by remember { mutableStateOf(0L) }
 
+
+            LaunchedEffect(devices) {
+                favoriteDeviceIds = devices.filter { devicePreferencesStore.isFavorite(it.id) }.map { it.id }.toSet()
+            }
 
             fun sendAndroidTvKey(key: AndroidTvRemoteKey) {
                 val connection = activeAndroidTvConnection
@@ -526,7 +531,7 @@ class MainActivity : ComponentActivity() {
                                     capabilities.stage == CapabilityStage.CONTROL_READY ||
                                     capabilities.stage == CapabilityStage.PAIRING_REQUIRED
                             }.sortedWith(
-                                compareByDescending<Triple<DiscoveredDevice, DeviceAssessment, DeviceCapabilities>> { favoriteDeviceIds.contains(it.first.id) }
+                                compareByDescending<Triple<DiscoveredDevice, DeviceAssessment, DeviceCapabilitySummary>> { favoriteDeviceIds.contains(it.first.id) }
                                     .thenByDescending { it.third.stage == CapabilityStage.CONTROL_READY }
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
