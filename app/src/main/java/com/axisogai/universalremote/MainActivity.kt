@@ -389,6 +389,58 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            fun connectFireTv(device: DiscoveredDevice) {
+                val host = device.host ?: return
+                if (connectedFireTvHost == host && activeFireTvConnection?.isConnected == true) {
+                    activeFireTvConnection?.close()
+                    activeFireTvConnection = null
+                    connectedFireTvHost = null
+                    fireTvResult = "Conexão com ${device.name} encerrada. A aprovação foi preservada."
+                    return
+                }
+                if (fireTvBusy) return
+                fireTvBusy = true
+                fireTvResult = if (devicePreferencesStore.isFireTvAuthorized(device.id))
+                    "Reconectando a ${device.name} com a aprovação já salva."
+                else "Conectando a ${device.name}. Se a TV solicitar, aprove a chave RSA e marque Sempre permitir."
+                lifecycleScope.launch {
+                    val result = runCatching {
+                        withContext(Dispatchers.IO) {
+                            fireTvService.connect(FireTvAdbTarget(host, 5555))
+                        }
+                    }
+                    result.fold(
+                        onSuccess = { connection ->
+                            activeFireTvConnection?.close()
+                            activeFireTvConnection = connection
+                            connectedFireTvHost = host
+                            runCatching { devicePreferencesStore.setFireTvAuthorized(device.id, true) }
+                            selectedRemote = "fire"
+                            fireTvResult = "Conectado a ${device.name}. A aprovação deste dispositivo foi salva para as próximas conexões."
+                        },
+                        onFailure = { error ->
+                            val detail = error.message.orEmpty()
+                            if (detail.contains("rejected the saved ADB identity", ignoreCase = true)) {
+                                devicePreferencesStore.setFireTvAuthorized(device.id, false)
+                                fireTvResult = "O Fire TV não reconheceu a identidade RSA salva. A aprovação deste dispositivo será solicitada novamente; a identidade local foi preservada."
+                            } else {
+                                val reason = when (error) {
+                                    is java.net.ConnectException ->
+                                        "A porta TCP 5555 recusou a conexão. Verifique se a Depuração ADB está ativada e se o IP pertence ao Stick."
+                                    is java.net.SocketTimeoutException ->
+                                        "O Fire TV não respondeu dentro do prazo. Deixe-o ligado e aceite a autorização RSA se aparecer."
+                                    is java.net.UnknownHostException ->
+                                        "O endereço do Fire TV não pôde ser resolvido. Execute uma nova busca de dispositivos."
+                                    else -> detail.ifBlank { "falha de comunicação ou autorização ADB" }
+                                }
+                                fireTvResult = "Não foi possível conectar ao Fire TV: $reason A identidade RSA salva não foi apagada."
+                            }
+                        }
+                    )
+                    fireTvBusy = false
+                }
+            }
+
             RemoteStudioTheme {
                 Scaffold(
                     topBar = {
@@ -1072,11 +1124,17 @@ class MainActivity : ComponentActivity() {
                                                 }
                                                 if (isFireTv && !device.host.isNullOrBlank()) {
                                                     val fireTvSessionActive = connectedFireTvHost == device.host && activeFireTvConnection?.isConnected == true
-                                                    Button(onClick = { if (fireTvSessionActive) selectedRemote = "fire" else pendingFireTv = device }, enabled = !fireTvBusy) {
+                                                    Button(onClick = {
+                                                        when {
+                                                            fireTvSessionActive -> selectedRemote = "fire"
+                                                            devicePreferencesStore.isFireTvAuthorized(device.id) -> connectFireTv(device)
+                                                            else -> pendingFireTv = device
+                                                        }
+                                                    }, enabled = !fireTvBusy) {
                                                         Text(
                                                             when {
                                                                 fireTvSessionActive -> "Abrir controle Fire TV"
-                                                                connectedFireTvHost == device.host -> "Reconectar Fire TV"
+                                                                devicePreferencesStore.isFireTvAuthorized(device.id) -> "Reconectar Fire TV"
                                                                 else -> "Conectar ao Fire TV (ADB)"
                                                             }
                                                         )
@@ -1375,6 +1433,7 @@ class MainActivity : ComponentActivity() {
                                             activeFireTvConnection?.close()
                                             activeFireTvConnection = null
                                             fireTvService.forgetIdentity()
+                                            devicePreferencesStore.clearFireTvAuthorizations()
                                         }
                                     }.fold(
                                         onSuccess = {
@@ -1416,44 +1475,7 @@ class MainActivity : ComponentActivity() {
                         TextButton(enabled = !fireTvBusy, onClick = {
                             val selected = device
                             pendingFireTv = null
-                            if (alreadyConnected) {
-                                activeFireTvConnection?.close()
-                                activeFireTvConnection = null
-                                connectedFireTvHost = null
-                                fireTvResult = "Conexão com ${selected.name} encerrada."
-                            } else {
-                                fireTvBusy = true
-                                fireTvResult = "Conectando a ${selected.name}. Se a TV solicitar, aprove a chave RSA na tela."
-                                lifecycleScope.launch {
-                                    val result = runCatching {
-                                        withContext(Dispatchers.IO) {
-                                            fireTvService.connect(FireTvAdbTarget(selected.host!!, 5555))
-                                        }
-                                    }
-                                    result.fold(
-                                        onSuccess = { connection ->
-                                            activeFireTvConnection?.close()
-                                            activeFireTvConnection = connection
-                                            connectedFireTvHost = selected.host
-                                            selectedRemote = "fire"
-                                            fireTvResult = "Conexão ADB autenticada com ${selected.name}. Nenhum comando foi enviado."
-                                        },
-                                        onFailure = { error ->
-                                            val reason = when (error) {
-                                                is java.net.ConnectException ->
-                                                    "A porta TCP 5555 recusou a conexão. Verifique se a Depuração ADB está ativada no Fire TV e se o IP descoberto pertence ao Stick."
-                                                is java.net.SocketTimeoutException ->
-                                                    "O Fire TV não respondeu dentro do prazo. Deixe-o ligado, na mesma rede Wi-Fi, e aceite o aviso de autorização RSA se aparecer."
-                                                is java.net.UnknownHostException ->
-                                                    "O endereço do Fire TV não pôde ser resolvido. Execute uma nova busca de dispositivos."
-                                                else -> error.message ?: "falha de comunicação ou autorização ADB"
-                                            }
-                                            fireTvResult = "Não foi possível conectar ao Fire TV: $reason Se a Depuração ADB já estiver ativa, desligue e ligue essa opção, faça nova busca e tente novamente."
-                                        }
-                                    )
-                                    fireTvBusy = false
-                                }
-                            }
+                            connectFireTv(selected)
                         }) { Text(if (alreadyConnected) "Desconectar" else "Continuar") }
                     },
                     dismissButton = {
