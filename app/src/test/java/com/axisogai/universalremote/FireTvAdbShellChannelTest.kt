@@ -24,7 +24,7 @@ class FireTvAdbShellChannelTest {
         assertEquals(FireTvAdbPacketCodec.OPEN, open.command)
         assertEquals(1, open.arg0)
         assertEquals(0, open.arg1)
-        assertEquals("input keyevent 19\u0000", open.payload.toString(Charsets.US_ASCII))
+        assertEquals("shell:input keyevent 19\u0000", open.payload.toString(Charsets.US_ASCII))
         assertEquals(FireTvAdbPacketCodec.CLSE, close.command)
         assertEquals(1, close.arg0)
         assertEquals(42, close.arg1)
