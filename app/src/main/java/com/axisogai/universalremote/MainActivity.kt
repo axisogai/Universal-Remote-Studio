@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -1141,7 +1142,7 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun InfoPopupButton(description: String) {
     var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-    androidx.compose.material3.Box {
+    Box {
         IconButton(onClick = { expanded = true }) {
             androidx.compose.material3.Icon(
                 imageVector = Icons.Default.Info,
