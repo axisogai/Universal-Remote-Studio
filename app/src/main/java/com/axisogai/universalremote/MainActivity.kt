@@ -19,6 +19,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -110,6 +114,7 @@ class MainActivity : ComponentActivity() {
             var fireTvResult by remember { mutableStateOf<String?>(null) }
             var fireTvKeyBusy by remember { mutableStateOf(false) }
             var showOnlyConnectable by remember { mutableStateOf(true) }
+            var deviceSearchQuery by remember { mutableStateOf("") }
             var expandedDeviceIds by remember { mutableStateOf(setOf<String>()) }
             var favoriteDeviceIds by remember { mutableStateOf(devices.map { it.id }.filter { devicePreferencesStore.isFavorite(it) }.toSet()) }
             var ignoredDeviceIds by remember { mutableStateOf(devicePreferencesStore.ignoredDevices().keys) }
@@ -279,23 +284,39 @@ class MainActivity : ComponentActivity() {
                     topBar = { TopAppBar(title = { Text("Universal Remote Studio") }) }
                 ) { padding ->
                     Column(
-                        modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                        modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Seus dispositivos", style = MaterialTheme.typography.headlineSmall)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            FilterChip(selected = false, onClick = { showIgnoredDevices = true }, label = { Text("Ignorados (${ignoredDeviceIds.size})") })
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("Dispositivos", style = MaterialTheme.typography.titleLarge)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                FilterChip(
+                                    selected = false,
+                                    onClick = { showIgnoredDevices = true },
+                                    label = { Text("Ignorados (${ignoredDeviceIds.size})") }
+                                )
+                                InfoPopupButton("Dispositivos ignorados ficam ocultos nas próximas buscas. Você pode restaurá-los por aqui; isso não apaga o pareamento.")
+                            }
                         }
-                        Text(
-                            "Encontre TVs, streaming players e outros equipamentos na rede local.",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Button(
-                            onClick = { if (scanning) discovery.stopDiscovery() else discovery.startDiscovery() },                            modifier = Modifier.fillMaxWidth()                        ) {
-                            if (scanning) CircularProgressIndicator()
-                            else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
-                            Spacer(Modifier.padding(4.dp))
-                            Text(if (scanning) "Parar busca" else "Procurar dispositivos")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Button(
+                                onClick = { if (scanning) discovery.stopDiscovery() else discovery.startDiscovery() },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                if (scanning) CircularProgressIndicator()
+                                else androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null)
+                                Spacer(Modifier.padding(2.dp))
+                                Text(if (scanning) "Parar busca" else "Buscar na rede")
+                            }
+                            InfoPopupButton("A busca procura TVs e aparelhos compatíveis conectados à mesma rede Wi-Fi. Nem todos anunciam serviços detectáveis.")
                         }
                         if (castContext != null) {
                             Row(
@@ -318,16 +339,17 @@ class MainActivity : ComponentActivity() {
                                     modifier = Modifier.padding(4.dp)
                                 )
                                 Text(
-                                    "Conectar a Chromecast e receptores Google Cast. Este seletor abre uma sessão Cast; não representa controle genérico dos menus da TV.",
+                                    "Chromecast / Google Cast",
                                     style = MaterialTheme.typography.bodySmall,
                                     modifier = Modifier.weight(1f)
                                 )
+                                InfoPopupButton("Abre o seletor oficial do Google Cast para iniciar uma sessão de transmissão. Não é um controle remoto genérico dos menus da TV.")
                             }
                         } else {
-                            Text(
-                                "Google Cast indisponível neste celular: verifique se o Google Play Services está instalado e atualizado.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Google Cast indisponível", style = MaterialTheme.typography.bodySmall)
+                                InfoPopupButton("O seletor Cast depende do Google Play Services instalado e atualizado neste celular.")
+                            }
                         }
                         CastRemotePanel(castContext)
                         fireTvResult?.let {
@@ -534,10 +556,10 @@ class MainActivity : ComponentActivity() {
                                 compareByDescending<Triple<DiscoveredDevice, DeviceAssessment, DeviceCapabilitySummary>> { favoriteDeviceIds.contains(it.first.id) }
                                     .thenByDescending { it.third.stage == CapabilityStage.CONTROL_READY }
                             )
-                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     FilterChip(
@@ -550,6 +572,7 @@ class MainActivity : ComponentActivity() {
                                         onClick = { showOnlyConnectable = false },
                                         label = { Text("Todos") }
                                     )
+                                    InfoPopupButton("Conectáveis primeiro mostra no topo aparelhos para os quais há um fluxo de controle ou pareamento implementado. Todos também exibe dispositivos detectados sem controle disponível.")
                                 }
                                 Text(
                                     "${prioritizedDevices.size} de ${visibleDevices.size} dispositivos exibidos • ${favoriteDeviceIds.size} favoritos",
@@ -1112,6 +1135,32 @@ class MainActivity : ComponentActivity() {
         pendingAndroidTvPairing = null
         pendingAndroidTvTarget = null
         super.onDestroy()
+    }
+}
+
+@androidx.compose.runtime.Composable
+private fun InfoPopupButton(description: String) {
+    var expanded by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.material3.Box {
+        IconButton(onClick = { expanded = true }) {
+            androidx.compose.material3.Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = "Informações",
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        description,
+                        modifier = Modifier.fillMaxWidth(0.78f),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                },
+                onClick = { expanded = false }
+            )
+        }
     }
 }
 
