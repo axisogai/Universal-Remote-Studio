@@ -50,5 +50,13 @@ internal enum class FireTvRemoteKey(val androidKeyCode: Int) {
     FAST_FORWARD(90),
     VOLUME_UP(24),
     VOLUME_DOWN(25),
-    MUTE(164)
+    MUTE(164),
+    POWER(26),
+    SETTINGS(176),
+    INFO(165),
+    CHANNEL_UP(166),
+    CHANNEL_DOWN(167),
+    GUIDE(172),
+    DIGIT_0(7), DIGIT_1(8), DIGIT_2(9), DIGIT_3(10), DIGIT_4(11),
+    DIGIT_5(12), DIGIT_6(13), DIGIT_7(14), DIGIT_8(15), DIGIT_9(16)
 }
