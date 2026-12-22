@@ -1,6 +1,7 @@
 package com.axisogai.universalremote
 
 import android.os.Bundle
+import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -61,6 +64,29 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val previousCrash = CrashReportStore.read(applicationContext)
+        if (previousCrash != null) {
+            setContent {
+                RemoteStudioTheme {
+                    CrashReportScreen(
+                        report = previousCrash,
+                        onShare = {
+                            val send = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "Universal Remote Studio — relatório de falha")
+                                putExtra(Intent.EXTRA_TEXT, previousCrash)
+                            }
+                            startActivity(Intent.createChooser(send, "Compartilhar relatório"))
+                        },
+                        onDismiss = {
+                            CrashReportStore.clear(applicationContext)
+                            recreate()
+                        }
+                    )
+                }
+            }
+            return
+        }
         discovery = NetworkDiscovery(this)
         fireTvService = FireTvAdbConnectionService(applicationContext)
         androidTvIdentityStore = AndroidTvIdentityStore(applicationContext)
@@ -948,4 +974,40 @@ class MainActivity : ComponentActivity() {
 @androidx.compose.runtime.Composable
 private fun RemoteStudioTheme(content: @androidx.compose.runtime.Composable () -> Unit) {
     MaterialTheme(content = content)
+}
+
+@androidx.compose.runtime.Composable
+private fun CrashReportScreen(
+    report: String,
+    onShare: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Scaffold(
+        topBar = { TopAppBar(title = { Text("Diagnóstico de inicialização") }) }
+    ) { padding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                "O app registrou uma falha na execução anterior. Compartilhe este relatório para identificarmos a causa.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onShare) { Text("Compartilhar relatório") }
+                TextButton(onClick = onDismiss) { Text("Tentar abrir normalmente") }
+            }
+            Text(
+                report,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+    }
 }
