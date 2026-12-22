@@ -1,32 +1,69 @@
 package com.axisogai.universalremote
 
-/**
- * Identity metadata explicitly reported by a DIAL device description.
- * Missing fields remain absent; a model number is used as the visible model
- * only when the device did not provide a separate model name.
- */
+/** Google Cast DNS-SD TXT identity fields reported by the receiver. */
+data class CastDnsSdMetadata(val friendlyName: String?, val modelName: String?)
+
+/** Parses only documented Google Cast TXT fields used for display. */
+object CastDnsSdMetadataParser {
+    fun parse(attributes: Map<String, ByteArray>): CastDnsSdMetadata? {
+        fun read(key: String): String? {
+            val bytes = attributes.entries.firstOrNull { it.key.equals(key, ignoreCase = true) }?.value
+                ?: return null
+            if (bytes.isEmpty() || bytes.size > 128) return null
+            val value = runCatching {
+                Charsets.UTF_8.newDecoder()
+                    .onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                    .decode(java.nio.ByteBuffer.wrap(bytes))
+                    .toString()
+            }.getOrNull()?.trim() ?: return null
+            if (value.isEmpty() || value.any { it.isISOControl() }) return null
+            return value
+        }
+        val result = CastDnsSdMetadata(read("fn"), read("md"))
+        return result.takeIf { it.friendlyName != null || it.modelName != null }
+    }
+}
+
+/** Merges only identity fields explicitly reported by DIAL or Google Cast DNS-SD. */
 data class DeviceIdentityDetails(
+    val friendlyName: String?,
     val manufacturer: String?,
     val model: String?,
-    val modelCode: String?
+    val modelCode: String?,
+    val sourceLabel: String
 ) {
     val hasReportedIdentity: Boolean
-        get() = manufacturer != null || model != null || modelCode != null
+        get() = friendlyName != null || manufacturer != null || model != null || modelCode != null
 
     companion object {
-        fun from(description: DialDeviceDescription?): DeviceIdentityDetails {
-            if (description == null) return DeviceIdentityDetails(null, null, null)
-
+        fun from(description: DialDeviceDescription?, castMetadata: CastDnsSdMetadata? = null): DeviceIdentityDetails {
             fun clean(value: String?): String? =
-                value?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 }
+                value?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && it.none(Char::isISOControl) }
 
-            val manufacturer = clean(description.manufacturer)
-            val modelName = clean(description.modelName)
-            val modelNumber = clean(description.modelNumber)
-            val model = modelName ?: modelNumber
-            val modelCode = modelNumber?.takeIf { modelName != null && !it.equals(modelName, ignoreCase = true) }
-
-            return DeviceIdentityDetails(manufacturer, model, modelCode)
+            val dialFriendlyName = clean(description?.friendlyName)
+            val castFriendlyName = clean(castMetadata?.friendlyName)
+            val manufacturer = clean(description?.manufacturer)
+            val dialModelName = clean(description?.modelName)
+            val dialModelNumber = clean(description?.modelNumber)
+            val castModelName = clean(castMetadata?.modelName)
+            val model = dialModelName ?: dialModelNumber ?: castModelName
+            val modelCode = dialModelNumber?.takeIf {
+                dialModelName != null && !it.equals(dialModelName, ignoreCase = true)
+            }
+            val usesDial = dialFriendlyName != null || manufacturer != null || dialModelName != null || dialModelNumber != null
+            val usesCast = castFriendlyName != null || castModelName != null
+            val sources = buildList {
+                if (usesDial) add("DIAL")
+                if (usesCast) add("Google Cast DNS-SD")
+            }
+            return DeviceIdentityDetails(
+                friendlyName = dialFriendlyName ?: castFriendlyName,
+                manufacturer = manufacturer,
+                model = model,
+                modelCode = modelCode,
+                sourceLabel = sources.joinToString(" + ")
+            )
         }
     }
 }

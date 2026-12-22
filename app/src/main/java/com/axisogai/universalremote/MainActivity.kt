@@ -475,12 +475,18 @@ class MainActivity : ComponentActivity() {
                                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                             val assessment = DeviceClassifier.assess(device)
-                                            Text(device.name, style = MaterialTheme.typography.titleMedium)
                                             Text(assessment.category.label, style = MaterialTheme.typography.labelLarge)
                                             assessment.ecosystem?.let {
                                                 Text("Ecossistema: $it", style = MaterialTheme.typography.bodyMedium)
                                             }
-                                            val reportedIdentity = DeviceIdentityDetails.from(device.dialDescription)
+                                            val reportedIdentity = DeviceIdentityDetails.from(
+                                                device.dialDescription,
+                                                device.castMetadata
+                                            )
+                                            Text(
+                                                reportedIdentity.friendlyName ?: device.name,
+                                                style = MaterialTheme.typography.titleMedium
+                                            )
                                             reportedIdentity.manufacturer?.let {
                                                 Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall)
                                             }
@@ -492,7 +498,7 @@ class MainActivity : ComponentActivity() {
                                             }
                                             if (reportedIdentity.hasReportedIdentity) {
                                                 Text(
-                                                    "Identificação declarada pelo dispositivo via DIAL",
+                                                    "Identificação declarada via ${reportedIdentity.sourceLabel}",
                                                     style = MaterialTheme.typography.labelSmall
                                                 )
                                             }

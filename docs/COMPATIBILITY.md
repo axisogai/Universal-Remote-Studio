@@ -43,6 +43,8 @@ Fontes oficiais:
 
 ## Google Cast
 - Descoberta: serviço DNS-SD `_googlecast._tcp.` é uma indicação inicial, não autorização. A seleção e o ciclo de vida das sessões são gerenciados pelo Google Cast Android Sender SDK (CAF).
+- Na resolução DNS-SD, o app lê somente os campos TXT documentados `fn` (nome amigável) e `md` (modelo anunciado). Eles são metadados declarados pelo receptor, não fabricante verificado nem prova criptográfica do modelo. O fabricante permanece desconhecido sem outra fonte explícita.
+- Os valores TXT são decodificados como UTF-8 estrito, limitados a 128 bytes e rejeitados quando vazios ou contêm caracteres de controle. Identificadores únicos e demais campos TXT não são exibidos nem armazenados no resumo de identidade.
 - O painel usa o Default Media Receiver oficial e oferece comandos de mídia quando a sessão expõe `RemoteMediaClient`; volume e mudo atuam no dispositivo Cast.
 - A integração não é um controle remoto genérico: não oferece navegação nem acesso aos menus do sistema da TV. Consulte a seção “Integração Google Cast (CAF)” abaixo para os detalhes e limitações.
 

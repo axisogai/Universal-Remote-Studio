@@ -25,7 +25,8 @@ data class DiscoveredDevice(
     val host: String?,
     val dialLocation: String? = null,
     val dialDescription: DialDeviceDescription? = null,
-    val servicePort: Int? = null
+    val servicePort: Int? = null,
+    val castMetadata: CastDnsSdMetadata? = null
 )
 
 /**
@@ -110,12 +111,18 @@ class NetworkDiscovery(context: Context) {
                             }
 
                             override fun onServiceResolved(info: NsdServiceInfo) {
+                                val castMetadata = if (info.serviceType.contains("_googlecast._tcp", ignoreCase = true)) {
+                                    CastDnsSdMetadataParser.parse(info.attributes)
+                                } else {
+                                    null
+                                }
                                 val device = DiscoveredDevice(
                                     id = "mdns:${info.serviceName}|${info.serviceType}",
                                     name = info.serviceName,
                                     serviceType = "mDNS • ${info.serviceType}",
                                     host = info.host?.hostAddress,
-                                    servicePort = info.port
+                                    servicePort = info.port,
+                                    castMetadata = castMetadata
                                 )
                                 _devices.update { current ->
                                     if (current.any { it.id == device.id }) current else current + device
