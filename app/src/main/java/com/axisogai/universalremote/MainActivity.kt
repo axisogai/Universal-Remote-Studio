@@ -288,15 +288,10 @@ class MainActivity : ComponentActivity() {
                             ) {
                                 AndroidView(
                                     factory = { context ->
-                                        // MediaRouter derives contrast colors from the supplied theme.
-                                        // Compose's host context can expose a transparent background (#0),
-                                        // which makes MediaRouteButton throw during construction on some devices.
-                                        val castButtonContext = ContextThemeWrapper(
-                                            context,
-                                            android.R.style.Theme_Material_Light_NoActionBar
-                                        )
-                                        MediaRouteButton(castButtonContext).also {
-                                            CastButtonFactory.setUpMediaRouteButton(castButtonContext, it)
+                                        // MediaRouter 1.9.1 wraps contexts with opaque fallback colors
+                                        // before deriving button theme colors, including Compose host contexts.
+                                        MediaRouteButton(context).also {
+                                            CastButtonFactory.setUpMediaRouteButton(context, it)
                                         }
                                     },
                                     modifier = Modifier.padding(4.dp)
