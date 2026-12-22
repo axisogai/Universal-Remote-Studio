@@ -30,7 +30,22 @@ internal enum class SamsungRemoteKey(val samsungKey: String) {
     DOWN("KEY_DOWN"),
     LEFT("KEY_LEFT"),
     RIGHT("KEY_RIGHT"),
-    ENTER("KEY_ENTER")
+    ENTER("KEY_ENTER"),
+    MENU("KEY_MENU"),
+    INFO("KEY_INFO"),
+    SOURCE("KEY_SOURCE"),
+    CHANNEL_UP("KEY_CHUP"),
+    CHANNEL_DOWN("KEY_CHDOWN"),
+    GUIDE("KEY_GUIDE"),
+    EXIT("KEY_EXIT"),
+    PLAY_PAUSE("KEY_PLAY"),
+    REWIND("KEY_REWIND"),
+    FAST_FORWARD("KEY_FF"),
+    STOP("KEY_STOP"),
+    RED("KEY_RED"), GREEN("KEY_GREEN"), YELLOW("KEY_YELLOW"), BLUE("KEY_BLUE"),
+    DIGIT_0("KEY_0"), DIGIT_1("KEY_1"), DIGIT_2("KEY_2"), DIGIT_3("KEY_3"),
+    DIGIT_4("KEY_4"), DIGIT_5("KEY_5"), DIGIT_6("KEY_6"), DIGIT_7("KEY_7"),
+    DIGIT_8("KEY_8"), DIGIT_9("KEY_9")
 }
 
 /** Stores the Samsung authorization token encrypted with an Android Keystore AES key. */
