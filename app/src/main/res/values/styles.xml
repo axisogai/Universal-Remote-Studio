@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Opaque colors required by AndroidX MediaRouter when it derives
+         contrast-safe colors for the Cast route button and controller. -->
+    <style name="CastButtonTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="colorPrimary">#FF263238</item>
+        <item name="colorPrimaryDark">#FF101820</item>
+        <item name="colorAccent">#FF009688</item>
+        <item name="android:colorAccent">#FF009688</item>
+        <item name="android:colorBackground">#FFFFFFFF</item>
+        <item name="android:windowBackground">#FFFFFFFF</item>
+    </style>
+</resources>
