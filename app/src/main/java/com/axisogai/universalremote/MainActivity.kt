@@ -362,8 +362,229 @@ class MainActivity : ComponentActivity() {
 
             RemoteStudioTheme {
                 Scaffold(
-                    topBar = { TopAppBar(title = { Text("Universal Remote Studio") }) }
+                    topBar = {
+                        TopAppBar(
+                            title = {
+                                Text(
+                                    when (selectedRemote) {
+                                        "samsung" -> "Controle Samsung"
+                                        "fire" -> "Controle Fire TV"
+                                        "android" -> "Controle Android TV"
+                                        "roku" -> "Controle Roku"
+                                        else -> "Universal Remote Studio"
+                                    }
+                                )
+                            },
+                            navigationIcon = {
+                                if (selectedRemote != null) {
+                                    TextButton(onClick = { selectedRemote = null }) { Text("‹ Voltar") }
+                                }
+                            }
+                        )
+                    }
                 ) { padding ->
+                    if (selectedRemote != null) {
+                        Column(
+                            modifier = Modifier.fillMaxSize().padding(padding)
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            when (selectedRemote) {
+                                "samsung" -> {
+                                    Text("Samsung Smart TV", style = MaterialTheme.typography.titleLarge)
+                                    samsungResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                    RemoteButtonRow(listOf(
+                                        "⏻ Energia" to { sendSamsungKey(SamsungRemoteKey.POWER) },
+                                        "Fonte" to { sendSamsungKey(SamsungRemoteKey.SOURCE) },
+                                        "Menu" to { sendSamsungKey(SamsungRemoteKey.MENU) }
+                                    ), !samsungKeyBusy)
+                                    RemoteDirectionPad(
+                                        enabled = !samsungKeyBusy,
+                                        up = { sendSamsungKey(SamsungRemoteKey.UP) },
+                                        left = { sendSamsungKey(SamsungRemoteKey.LEFT) },
+                                        center = { sendSamsungKey(SamsungRemoteKey.ENTER) },
+                                        right = { sendSamsungKey(SamsungRemoteKey.RIGHT) },
+                                        down = { sendSamsungKey(SamsungRemoteKey.DOWN) }
+                                    )
+                                    RemoteButtonRow(listOf(
+                                        "Voltar" to { sendSamsungKey(SamsungRemoteKey.BACK) },
+                                        "Início" to { sendSamsungKey(SamsungRemoteKey.HOME) },
+                                        "Sair" to { sendSamsungKey(SamsungRemoteKey.EXIT) }
+                                    ), !samsungKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "Vol −" to { sendSamsungKey(SamsungRemoteKey.VOLUME_DOWN) },
+                                        "Mudo" to { sendSamsungKey(SamsungRemoteKey.MUTE) },
+                                        "Vol +" to { sendSamsungKey(SamsungRemoteKey.VOLUME_UP) }
+                                    ), !samsungKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "Canal −" to { sendSamsungKey(SamsungRemoteKey.CHANNEL_DOWN) },
+                                        "Guia" to { sendSamsungKey(SamsungRemoteKey.GUIDE) },
+                                        "Canal +" to { sendSamsungKey(SamsungRemoteKey.CHANNEL_UP) }
+                                    ), !samsungKeyBusy)
+                                    Text("Teclado numérico", style = MaterialTheme.typography.titleSmall)
+                                    listOf(
+                                        listOf(SamsungRemoteKey.DIGIT_1 to "1", SamsungRemoteKey.DIGIT_2 to "2", SamsungRemoteKey.DIGIT_3 to "3"),
+                                        listOf(SamsungRemoteKey.DIGIT_4 to "4", SamsungRemoteKey.DIGIT_5 to "5", SamsungRemoteKey.DIGIT_6 to "6"),
+                                        listOf(SamsungRemoteKey.DIGIT_7 to "7", SamsungRemoteKey.DIGIT_8 to "8", SamsungRemoteKey.DIGIT_9 to "9"),
+                                        listOf(SamsungRemoteKey.INFO to "Info", SamsungRemoteKey.DIGIT_0 to "0", SamsungRemoteKey.EXIT to "Sair")
+                                    ).forEach { row ->
+                                        RemoteButtonRow(row.map { (key, label) -> label to { sendSamsungKey(key) } }, !samsungKeyBusy)
+                                    }
+                                    RemoteButtonRow(listOf(
+                                        "⏪" to { sendSamsungKey(SamsungRemoteKey.REWIND) },
+                                        "⏯" to { sendSamsungKey(SamsungRemoteKey.PLAY_PAUSE) },
+                                        "⏹" to { sendSamsungKey(SamsungRemoteKey.STOP) },
+                                        "⏩" to { sendSamsungKey(SamsungRemoteKey.FAST_FORWARD) }
+                                    ), !samsungKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "Verm." to { sendSamsungKey(SamsungRemoteKey.RED) },
+                                        "Verde" to { sendSamsungKey(SamsungRemoteKey.GREEN) },
+                                        "Amar." to { sendSamsungKey(SamsungRemoteKey.YELLOW) },
+                                        "Azul" to { sendSamsungKey(SamsungRemoteKey.BLUE) }
+                                    ), !samsungKeyBusy)
+                                    RemoteButtonRow(listOf("Ligar pela rede" to {
+                                        connectedSamsungHost?.let { wakeSamsung(it) }
+                                    }), !samsungBusy)
+                                }
+                                "fire" -> {
+                                    Text("Amazon Fire TV", style = MaterialTheme.typography.titleLarge)
+                                    fireTvResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                    RemoteButtonRow(listOf(
+                                        "⏻ Energia" to { sendFireTvKey(FireTvRemoteKey.POWER) },
+                                        "Config." to { sendFireTvKey(FireTvRemoteKey.SETTINGS) }
+                                    ), !fireTvKeyBusy)
+                                    RemoteDirectionPad(
+                                        enabled = !fireTvKeyBusy,
+                                        up = { sendFireTvKey(FireTvRemoteKey.DPAD_UP) },
+                                        left = { sendFireTvKey(FireTvRemoteKey.DPAD_LEFT) },
+                                        center = { sendFireTvKey(FireTvRemoteKey.DPAD_CENTER) },
+                                        right = { sendFireTvKey(FireTvRemoteKey.DPAD_RIGHT) },
+                                        down = { sendFireTvKey(FireTvRemoteKey.DPAD_DOWN) }
+                                    )
+                                    RemoteButtonRow(listOf(
+                                        "Voltar" to { sendFireTvKey(FireTvRemoteKey.BACK) },
+                                        "Início" to { sendFireTvKey(FireTvRemoteKey.HOME) },
+                                        "Menu" to { sendFireTvKey(FireTvRemoteKey.MENU) }
+                                    ), !fireTvKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "⏪" to { sendFireTvKey(FireTvRemoteKey.REWIND) },
+                                        "⏯" to { sendFireTvKey(FireTvRemoteKey.PLAY_PAUSE) },
+                                        "⏩" to { sendFireTvKey(FireTvRemoteKey.FAST_FORWARD) }
+                                    ), !fireTvKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "Vol −" to { sendFireTvKey(FireTvRemoteKey.VOLUME_DOWN) },
+                                        "Mudo" to { sendFireTvKey(FireTvRemoteKey.MUTE) },
+                                        "Vol +" to { sendFireTvKey(FireTvRemoteKey.VOLUME_UP) }
+                                    ), !fireTvKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "Canal −" to { sendFireTvKey(FireTvRemoteKey.CHANNEL_DOWN) },
+                                        "Info" to { sendFireTvKey(FireTvRemoteKey.INFO) },
+                                        "Canal +" to { sendFireTvKey(FireTvRemoteKey.CHANNEL_UP) }
+                                    ), !fireTvKeyBusy)
+                                    TextButton(onClick = { pendingForgetFireTvIdentity = true }, enabled = !fireTvBusy && !fireTvKeyBusy) { Text("Esquecer identidade ADB") }
+                                }
+                                "android" -> {
+                                    Text("Android TV / Google TV", style = MaterialTheme.typography.titleLarge)
+                                    androidTvResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                    RemoteButtonRow(listOfNotNull(
+                                        if ((androidTvActiveFeatures and AndroidTvRemoteMessageCodec.FEATURE_POWER) != 0L)
+                                            "⏻ Energia" to { sendAndroidTvKey(AndroidTvRemoteKey.POWER) } else null,
+                                        "Config." to { sendAndroidTvKey(AndroidTvRemoteKey.SETTINGS) },
+                                        "TV" to { sendAndroidTvKey(AndroidTvRemoteKey.TV) }
+                                    ), !androidTvKeyBusy)
+                                    RemoteDirectionPad(
+                                        enabled = !androidTvKeyBusy,
+                                        up = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_UP) },
+                                        left = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_LEFT) },
+                                        center = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_CENTER) },
+                                        right = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_RIGHT) },
+                                        down = { sendAndroidTvKey(AndroidTvRemoteKey.DPAD_DOWN) }
+                                    )
+                                    RemoteButtonRow(listOf(
+                                        "Voltar" to { sendAndroidTvKey(AndroidTvRemoteKey.BACK) },
+                                        "Início" to { sendAndroidTvKey(AndroidTvRemoteKey.HOME) },
+                                        "Menu" to { sendAndroidTvKey(AndroidTvRemoteKey.MENU) }
+                                    ), !androidTvKeyBusy)
+                                    if ((androidTvActiveFeatures and AndroidTvRemoteMessageCodec.FEATURE_VOLUME) != 0L) {
+                                        RemoteButtonRow(listOf(
+                                            "Vol −" to { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_DOWN) },
+                                            "Mudo" to { sendAndroidTvKey(AndroidTvRemoteKey.MUTE) },
+                                            "Vol +" to { sendAndroidTvKey(AndroidTvRemoteKey.VOLUME_UP) }
+                                        ), !androidTvKeyBusy)
+                                    }
+                                    RemoteButtonRow(listOf(
+                                        "Canal −" to { sendAndroidTvKey(AndroidTvRemoteKey.CHANNEL_DOWN) },
+                                        "Guia" to { sendAndroidTvKey(AndroidTvRemoteKey.GUIDE) },
+                                        "Canal +" to { sendAndroidTvKey(AndroidTvRemoteKey.CHANNEL_UP) }
+                                    ), !androidTvKeyBusy)
+                                    RemoteButtonRow(listOf(
+                                        "⏪" to { sendAndroidTvKey(AndroidTvRemoteKey.REWIND) },
+                                        "⏯" to { sendAndroidTvKey(AndroidTvRemoteKey.PLAY_PAUSE) },
+                                        "⏩" to { sendAndroidTvKey(AndroidTvRemoteKey.FAST_FORWARD) }
+                                    ), !androidTvKeyBusy)
+                                    Text("Teclado numérico", style = MaterialTheme.typography.titleSmall)
+                                    listOf(
+                                        listOf(AndroidTvRemoteKey.DIGIT_1 to "1", AndroidTvRemoteKey.DIGIT_2 to "2", AndroidTvRemoteKey.DIGIT_3 to "3"),
+                                        listOf(AndroidTvRemoteKey.DIGIT_4 to "4", AndroidTvRemoteKey.DIGIT_5 to "5", AndroidTvRemoteKey.DIGIT_6 to "6"),
+                                        listOf(AndroidTvRemoteKey.DIGIT_7 to "7", AndroidTvRemoteKey.DIGIT_8 to "8", AndroidTvRemoteKey.DIGIT_9 to "9"),
+                                        listOf(AndroidTvRemoteKey.INFO to "Info", AndroidTvRemoteKey.DIGIT_0 to "0", AndroidTvRemoteKey.CAPTIONS to "CC")
+                                    ).forEach { row ->
+                                        RemoteButtonRow(row.map { (key, label) -> label to { sendAndroidTvKey(key) } }, !androidTvKeyBusy)
+                                    }
+                                }
+                                "roku" -> {
+                                    val roku = rokuControlDevice
+                                    Text("Roku", style = MaterialTheme.typography.titleLarge)
+                                    rokuResult?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                                    if (roku != null) {
+                                        RemoteButtonRow(listOf(
+                                            "⏻ Desligar" to { sendRokuKey(roku, RokuEcpKey.POWER_OFF) },
+                                            "Ligar" to { sendRokuKey(roku, RokuEcpKey.POWER_ON) },
+                                            "Info" to { sendRokuKey(roku, RokuEcpKey.INFO) }
+                                        ), !rokuKeyBusy)
+                                        RemoteDirectionPad(
+                                            enabled = !rokuKeyBusy,
+                                            up = { sendRokuKey(roku, RokuEcpKey.UP) },
+                                            left = { sendRokuKey(roku, RokuEcpKey.LEFT) },
+                                            center = { sendRokuKey(roku, RokuEcpKey.SELECT) },
+                                            right = { sendRokuKey(roku, RokuEcpKey.RIGHT) },
+                                            down = { sendRokuKey(roku, RokuEcpKey.DOWN) }
+                                        )
+                                        RemoteButtonRow(listOf(
+                                            "Voltar" to { sendRokuKey(roku, RokuEcpKey.BACK) },
+                                            "Início" to { sendRokuKey(roku, RokuEcpKey.HOME) },
+                                            "Buscar" to { sendRokuKey(roku, RokuEcpKey.SEARCH) }
+                                        ), !rokuKeyBusy)
+                                        RemoteButtonRow(listOf(
+                                            "⏪" to { sendRokuKey(roku, RokuEcpKey.REV) },
+                                            "⏯" to { sendRokuKey(roku, RokuEcpKey.PLAY) },
+                                            "⏩" to { sendRokuKey(roku, RokuEcpKey.FWD) },
+                                            "Replay" to { sendRokuKey(roku, RokuEcpKey.INSTANT_REPLAY) }
+                                        ), !rokuKeyBusy)
+                                        RemoteButtonRow(listOf(
+                                            "Vol −" to { sendRokuKey(roku, RokuEcpKey.VOLUME_DOWN) },
+                                            "Mudo" to { sendRokuKey(roku, RokuEcpKey.VOLUME_MUTE) },
+                                            "Vol +" to { sendRokuKey(roku, RokuEcpKey.VOLUME_UP) }
+                                        ), !rokuKeyBusy)
+                                        RemoteButtonRow(listOf(
+                                            "Canal −" to { sendRokuKey(roku, RokuEcpKey.CHANNEL_DOWN) },
+                                            "Guia" to { sendRokuKey(roku, RokuEcpKey.GUIDE) },
+                                            "Canal +" to { sendRokuKey(roku, RokuEcpKey.CHANNEL_UP) }
+                                        ), !rokuKeyBusy)
+                                        RemoteButtonRow(listOf(
+                                            "HDMI 1" to { sendRokuKey(roku, RokuEcpKey.INPUT_HDMI_1) },
+                                            "HDMI 2" to { sendRokuKey(roku, RokuEcpKey.INPUT_HDMI_2) },
+                                            "TV" to { sendRokuKey(roku, RokuEcpKey.INPUT_TUNER) }
+                                        ), !rokuKeyBusy)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            TextButton(onClick = { selectedRemote = null }) { Text("Voltar à lista de dispositivos") }
+                        }
+                    } else {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(padding).padding(horizontal = 12.dp, vertical = 8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -854,6 +1075,7 @@ class MainActivity : ComponentActivity() {
                             "Sem infravermelho • Rede local • Compatibilidade verificada por etapas",
                             style = MaterialTheme.typography.labelSmall
                         )
+                    }
                     }
                 }
             }
