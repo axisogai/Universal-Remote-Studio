@@ -17,7 +17,7 @@ object CastDnsSdMetadataParser {
                     .decode(java.nio.ByteBuffer.wrap(bytes))
                     .toString()
             }.getOrNull()?.trim() ?: return null
-            if (value.isEmpty() || value.any { it.isISOControl() }) return null
+            if (value.isEmpty() || value.any { it.code < 0x20 || it.code in 0x7f..0x9f }) return null
             return value
         }
         val result = CastDnsSdMetadata(read("fn"), read("md"))
@@ -39,7 +39,7 @@ data class DeviceIdentityDetails(
     companion object {
         fun from(description: DialDeviceDescription?, castMetadata: CastDnsSdMetadata? = null): DeviceIdentityDetails {
             fun clean(value: String?): String? =
-                value?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && it.none(Char::isISOControl) }
+                value?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && it.none { character -> character.code < 0x20 || character.code in 0x7f..0x9f } }
 
             val dialFriendlyName = clean(description?.friendlyName)
             val castFriendlyName = clean(castMetadata?.friendlyName)
