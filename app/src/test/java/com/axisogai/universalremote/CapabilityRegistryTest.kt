@@ -35,4 +35,23 @@ class CapabilityRegistryTest {
         assertTrue(summary.requirements.any { it.contains("Pareamento explícito") })
         assertTrue(summary.limitations.any { it.contains("não validado") })
     }
+
+    @Test
+    fun fireTvExposesAdbOnlyForAmazonSpecificDiscovery() {
+        val device = DiscoveredDevice("f", "Living Room", "mDNS • _amzn-wplay._tcp.", "192.168.1.13")
+        val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
+        assertEquals(CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED, summary.stage)
+        assertTrue(summary.availableNow.any { it.contains("Conexão ADB autorizada") })
+        assertTrue(summary.requirements.any { it.contains("aprovação da chave RSA") })
+        assertTrue(summary.limitations.any { it.contains("não validado em Fire TV físico") })
+    }
+
+    @Test
+    fun genericDialDoesNotExposeFireTvAdbControls() {
+        val device = DiscoveredDevice("d", "Generic DIAL", "SSDP • urn:dial-multiscreen-org:service:dial:1", "192.168.1.14")
+        val summary = CapabilityRegistry.describe(device, DeviceClassifier.assess(device))
+        assertEquals(CapabilityStage.IDENTIFIED, summary.stage)
+        assertTrue(summary.availableNow.none { it.contains("ADB") })
+        assertTrue(summary.limitations.any { it.contains("não confirma que o dispositivo é Amazon Fire TV") })
+    }
 }
