@@ -69,6 +69,24 @@ class FireTvAdbPacketCodecTest {
     }
 
     @Test
+    fun acceptsOmittedChecksumWhenProtocolNegotiatesSkipChecksum() {
+        val packet = FireTvAdbPacket(
+            FireTvAdbPacketCodec.AUTH,
+            1,
+            0,
+            byteArrayOf(1, 2, 3)
+        )
+        val encoded = FireTvAdbPacketCodec.encode(packet).also { it[24] = 9 }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            FireTvAdbPacketCodec.decode(encoded)
+        }
+        val decoded = FireTvAdbPacketCodec.read(ByteArrayInputStream(encoded), validateChecksum = false)
+        assertEquals(packet.command, decoded.command)
+        assertArrayEquals(packet.payload, decoded.payload)
+    }
+
+    @Test
     fun acceptsOnlyFourPrintableAsciiCharactersAsCommands() {
         assertEquals(FireTvAdbPacketCodec.CNXN, FireTvAdbPacketCodec.command("CNXN"))
         assertThrows(IllegalArgumentException::class.java) { FireTvAdbPacketCodec.command("CN") }
