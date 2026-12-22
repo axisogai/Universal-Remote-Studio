@@ -65,6 +65,7 @@ class DeviceIdentityDetailsTest {
     @Test fun leavesIdentityUnknownWhenDescriptionAndCastMetadataAreMissing() {
         assertFalse(DeviceIdentityDetails.from(null).hasReportedIdentity)
         val details = DeviceIdentityDetails.from(DialDeviceDescription("Unknown device", null, "  ", null, null))
+        assertNull(details.friendlyName)
         assertNull(details.manufacturer)
         assertNull(details.model)
         assertFalse(details.hasReportedIdentity)

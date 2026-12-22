@@ -41,7 +41,7 @@ data class DeviceIdentityDetails(
             fun clean(value: String?): String? =
                 value?.trim()?.takeIf { it.isNotEmpty() && it.length <= 256 && it.none { character -> character.code < 0x20 || character.code in 0x7f..0x9f } }
 
-            val dialFriendlyName = clean(description?.friendlyName)
+            val dialFriendlyName = clean(description?.friendlyName)?.takeUnless { it.equals("unknown device", ignoreCase = true) || it.equals("unknown", ignoreCase = true) }
             val castFriendlyName = clean(castMetadata?.friendlyName)
             val manufacturer = clean(description?.manufacturer)
             val dialModelName = clean(description?.modelName)
