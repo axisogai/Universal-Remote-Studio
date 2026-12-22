@@ -26,7 +26,8 @@ object DeviceClassifier {
         val signature = "${device.serviceType} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.friendlyName.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
 
         return when {
-            "_samsungmsf._tcp" in signature || "samsung.com:device:remotecontrolreceiver" in signature ||\n                ("samsung" in signature && "tizen" in signature) ->
+            "_samsungmsf._tcp" in signature || "samsung.com:device:remotecontrolreceiver" in signature ||
+                ("samsung" in signature && "tizen" in signature) ->
                 DeviceAssessment(DeviceCategory.TELEVISION, "Samsung Smart TV", "Serviço Samsung mDNS anunciado; modelo ainda não confirmado")
 
             "_googlecast._tcp" in signature ->
