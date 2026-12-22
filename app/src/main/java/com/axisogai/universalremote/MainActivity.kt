@@ -480,10 +480,21 @@ class MainActivity : ComponentActivity() {
                                             assessment.ecosystem?.let {
                                                 Text("Ecossistema: $it", style = MaterialTheme.typography.bodyMedium)
                                             }
-                                            device.dialDescription?.let { details ->
-                                                details.manufacturer?.let { Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall) }
-                                                details.modelName?.let { Text("Modelo: $it", style = MaterialTheme.typography.bodySmall) }
-                                                details.modelNumber?.let { Text("Código do modelo: $it", style = MaterialTheme.typography.bodySmall) }
+                                            val reportedIdentity = DeviceIdentityDetails.from(device.dialDescription)
+                                            reportedIdentity.manufacturer?.let {
+                                                Text("Fabricante: $it", style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            reportedIdentity.model?.let {
+                                                Text("Modelo: $it", style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            reportedIdentity.modelCode?.let {
+                                                Text("Código do modelo: $it", style = MaterialTheme.typography.bodySmall)
+                                            }
+                                            if (reportedIdentity.hasReportedIdentity) {
+                                                Text(
+                                                    "Identificação declarada pelo dispositivo via DIAL",
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
                                             }
                                             Text(device.serviceType, style = MaterialTheme.typography.bodySmall)
                                             device.host?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
