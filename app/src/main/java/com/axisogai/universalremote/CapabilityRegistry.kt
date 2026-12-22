@@ -23,7 +23,7 @@ object CapabilityRegistry {
         val signature = "${device.serviceType} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.friendlyName.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
         return when {
             "_samsungmsf._tcp" in signature || "samsung.com:device:remotecontrolreceiver" in signature ||
-                ("samsung" in signature && "tizen" in signature) ->
+                ("samsung" in signature && ("tizen" in signature || "upnp" in signature || "urn:dial-multiscreen-org:service:dial" in signature)) ->
                 DeviceCapabilitySummary(
                     CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,
                     listOf("Controle remoto Samsung Tizen por WebSocket", "Volume, mudo, navegação e energia por teclas remotas", "Token de autorização salvo criptografado no Android Keystore"),
