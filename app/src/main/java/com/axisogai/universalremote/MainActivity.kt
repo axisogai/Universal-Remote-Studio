@@ -1112,9 +1112,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         if (::discovery.isInitialized) discovery.stopDiscovery()
-        activeFireTvConnection?.close()
-        activeFireTvConnection = null
-        connectedFireTvHost = null
+        // Keep the authenticated Fire TV ADB socket while the Activity is stopped.
+        // System UI / transient focus changes must not discard the remote or force RSA approval again.
         activeAndroidTvConnection?.close()
         activeAndroidTvConnection = null
         connectedAndroidTvHost = null
