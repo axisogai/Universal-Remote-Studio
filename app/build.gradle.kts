@@ -38,7 +38,7 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.mediarouter:mediarouter") {
-        version { strictly("1.9.0") }
+        version { strictly("1.8.1") }
     }
     implementation("com.google.android.gms:play-services-cast-framework:22.3.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
