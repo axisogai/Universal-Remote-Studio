@@ -805,10 +805,10 @@ class MainActivity : ComponentActivity() {
                                                                     "Conectar Samsung (autorização salva)"
                                                                 else "Autorizar Samsung (uma vez)"
                                                             }
+                                                        )
+                                                    }
                                                     Button(onClick = { wakeSamsung(device.host!!) }, enabled = !samsungBusy) {
                                                         Text("Ligar TV pela rede")
-                                                    }
-                                                        )
                                                     }
                                                 }
                                                 if (isFireTv && !device.host.isNullOrBlank()) {
