@@ -46,16 +46,29 @@ internal class FireTvAdbConnection internal constructor(
         peerMaxDataBytes
     )
 
+    @Volatile
+    private var closed = false
+
     val isConnected: Boolean
-        get() = socket.isConnected && !socket.isClosed
+        get() = !closed && socket.isConnected && !socket.isClosed
 
     /** Sends one key from the closed remote-key enum; no arbitrary shell text is accepted. */
+    @Synchronized
     fun sendKey(key: FireTvRemoteKey) {
         check(isConnected) { "ADB connection is closed." }
-        shellChannel.sendKey(key)
+        try {
+            shellChannel.sendKey(key)
+        } catch (failure: Exception) {
+            // A failed protocol exchange leaves stream state uncertain; never reuse this socket.
+            runCatching { close() }
+            throw failure
+        }
     }
 
+    @Synchronized
     override fun close() {
+        if (closed) return
+        closed = true
         socket.close()
     }
 }
