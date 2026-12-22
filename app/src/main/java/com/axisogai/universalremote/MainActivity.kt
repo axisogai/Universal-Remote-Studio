@@ -253,8 +253,7 @@ class MainActivity : ComponentActivity() {
                 if (connection == null || !connection.isConnected) {
                     activeFireTvConnection?.close()
                     activeFireTvConnection = null
-                    connectedFireTvHost = null
-                    fireTvResult = "A conexão com o Fire TV foi encerrada. Conecte novamente para usar o controle."
+                    fireTvResult = "A sessão ADB do Fire TV não está ativa. O controle continuará visível; use Reconectar no dispositivo para restabelecer a sessão."
                     return
                 }
                 if (fireTvKeyBusy) return
@@ -271,9 +270,8 @@ class MainActivity : ComponentActivity() {
                             connection.close()
                             if (activeFireTvConnection === connection) {
                                 activeFireTvConnection = null
-                                connectedFireTvHost = null
                             }
-                            fireTvResult = "Falha ao enviar tecla ao Fire TV: ${error.message ?: "erro de comunicação"}. Conecte novamente."
+                            fireTvResult = "Falha ao enviar tecla ao Fire TV (${error.javaClass.simpleName}): ${error.message ?: "erro de comunicação"}. O controle foi mantido aberto. Use Reconectar no dispositivo e compartilhe esta mensagem se persistir."
                         }
                     )
                     fireTvKeyBusy = false
@@ -483,6 +481,9 @@ class MainActivity : ComponentActivity() {
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
                                     Text("Controle Fire TV", style = MaterialTheme.typography.titleMedium)
+                                    fireTvResult?.let {
+                                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                                    }
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Button(onClick = { sendFireTvKey(FireTvRemoteKey.DPAD_UP) }, enabled = !fireTvKeyBusy) { Text("↑") }
                                     }
@@ -668,8 +669,15 @@ class MainActivity : ComponentActivity() {
                                                     }
                                                 }
                                                 if (isFireTv && !device.host.isNullOrBlank()) {
+                                                    val fireTvSessionActive = connectedFireTvHost == device.host && activeFireTvConnection?.isConnected == true
                                                     Button(onClick = { pendingFireTv = device }, enabled = !fireTvBusy) {
-                                                        Text(if (connectedFireTvHost == device.host) "Desconectar Fire TV" else "Conectar ao Fire TV (ADB)")
+                                                        Text(
+                                                            when {
+                                                                fireTvSessionActive -> "Desconectar Fire TV"
+                                                                connectedFireTvHost == device.host -> "Reconectar Fire TV"
+                                                                else -> "Conectar ao Fire TV (ADB)"
+                                                            }
+                                                        )
                                                     }
                                                 }
                                                 if (expanded) {
@@ -989,13 +997,14 @@ class MainActivity : ComponentActivity() {
             }
 
             pendingFireTv?.let { device ->
-                val alreadyConnected = connectedFireTvHost == device.host
+                val alreadyConnected = connectedFireTvHost == device.host && activeFireTvConnection?.isConnected == true
                 AlertDialog(
                     onDismissRequest = { if (!fireTvBusy) pendingFireTv = null },
-                    title = { Text(if (alreadyConnected) "Desconectar Fire TV?" else "Conectar a este Fire TV?") },
+                    title = { Text(if (alreadyConnected) "Desconectar Fire TV?" else if (connectedFireTvHost == device.host) "Reconectar Fire TV?" else "Conectar a este Fire TV?") },
                     text = {
                         Text(
                             if (alreadyConnected) "A conexão ADB com ${device.name} será encerrada."
+                            else if (connectedFireTvHost == device.host) "A sessão anterior foi interrompida. O app tentará restabelecer a conexão ADB sem apagar a identidade RSA salva. Se a TV solicitar autorização, aprove somente se reconhecer este celular."
                             else "Antes de continuar, confirme no Fire TV: Configurações > Meu Fire TV (ou Dispositivo e software) > Opções do desenvolvedor > Depuração ADB = ATIVADA. O Fire TV Stick e o celular precisam estar na mesma rede Wi-Fi. Ao conectar, mantenha a tela do Fire TV ligada e aceite a autorização da chave RSA; marque Sempre permitir apenas se confiar neste celular. O app tentará ADB TCP na porta 5555 do IP descoberto. A conexão ADB tradicional não cifra o tráfego após autenticação; use somente uma rede local confiável. Nenhuma tecla será enviada nesta etapa."
                         )
                     },
