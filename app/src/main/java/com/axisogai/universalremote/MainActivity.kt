@@ -330,6 +330,9 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            val fireTvKeyQueue = remember { mutableListOf<FireTvRemoteKey>() }
+            var fireTvQueueRunning by remember { mutableStateOf(false) }
+
             fun sendFireTvKey(key: FireTvRemoteKey) {
                 val connection = activeFireTvConnection
                 if (connection == null || !connection.isConnected) {
@@ -338,25 +341,36 @@ class MainActivity : ComponentActivity() {
                     fireTvResult = "A sessão ADB do Fire TV não está ativa. O controle continuará visível; use Reconectar no dispositivo para restabelecer a sessão."
                     return
                 }
-                if (fireTvKeyBusy) return
+
+                // Never drop rapid taps: serialize them through the persistent ADB stream.
+                fireTvKeyQueue.add(key)
+                if (fireTvQueueRunning) return
+                fireTvQueueRunning = true
                 fireTvKeyBusy = true
                 lifecycleScope.launch {
-                    val result = runCatching {
-                        withContext(Dispatchers.IO) { connection.sendKey(key) }
-                    }
-                    result.fold(
-                        onSuccess = {
-                            fireTvResult = "Comando ${key.name} enviado ao transporte ADB. A execução da tecla ainda depende de validação no Fire TV."
-                        },
-                        onFailure = { error ->
-                            connection.close()
-                            if (activeFireTvConnection === connection) {
-                                activeFireTvConnection = null
-                            }
-                            fireTvResult = "Falha ao enviar tecla ao Fire TV (${error.javaClass.simpleName}): ${error.message ?: "erro de comunicação"}. O controle foi mantido aberto. Use Reconectar no dispositivo e compartilhe esta mensagem se persistir."
+                    while (fireTvKeyQueue.isNotEmpty()) {
+                        val nextKey = fireTvKeyQueue.removeAt(0)
+                        val current = activeFireTvConnection
+                        if (current == null || !current.isConnected) {
+                            fireTvKeyQueue.clear()
+                            fireTvResult = "A sessão ADB foi encerrada antes do envio de todas as teclas."
+                            break
                         }
-                    )
+                        val result = runCatching {
+                            withContext(Dispatchers.IO) { current.sendKey(nextKey) }
+                        }
+                        val error = result.exceptionOrNull()
+                        if (error != null) {
+                            current.close()
+                            if (activeFireTvConnection === current) activeFireTvConnection = null
+                            fireTvKeyQueue.clear()
+                            fireTvResult = "Falha ao enviar tecla ao Fire TV (${error.javaClass.simpleName}): ${error.message ?: "erro de comunicação"}. A identidade RSA foi preservada e o controle continua aberto."
+                            break
+                        }
+                        fireTvResult = "Comando ${nextKey.name} enviado ao Fire TV."
+                    }
                     fireTvKeyBusy = false
+                    fireTvQueueRunning = false
                 }
             }
 
@@ -472,7 +486,7 @@ class MainActivity : ComponentActivity() {
                                     RemoteButtonRow(listOf(
                                         "⏻ Energia" to { sendFireTvControlKey(FireTvRemoteKey.POWER) },
                                         "Config." to { sendFireTvKey(FireTvRemoteKey.SETTINGS) }
-                                    ), !fireTvKeyBusy)
+                                    ), activeFireTvConnection?.isConnected == true)
                                     RemoteDirectionPad(
                                         enabled = !fireTvKeyBusy,
                                         up = { sendFireTvKey(FireTvRemoteKey.DPAD_UP) },
@@ -485,22 +499,22 @@ class MainActivity : ComponentActivity() {
                                         "Voltar" to { sendFireTvKey(FireTvRemoteKey.BACK) },
                                         "Início" to { sendFireTvKey(FireTvRemoteKey.HOME) },
                                         "Menu" to { sendFireTvKey(FireTvRemoteKey.MENU) }
-                                    ), !fireTvKeyBusy)
+                                    ), activeFireTvConnection?.isConnected == true)
                                     RemoteButtonRow(listOf(
                                         "⏪" to { sendFireTvKey(FireTvRemoteKey.REWIND) },
                                         "⏯" to { sendFireTvKey(FireTvRemoteKey.PLAY_PAUSE) },
                                         "⏩" to { sendFireTvKey(FireTvRemoteKey.FAST_FORWARD) }
-                                    ), !fireTvKeyBusy)
+                                    ), activeFireTvConnection?.isConnected == true)
                                     RemoteButtonRow(listOf(
                                         "Vol −" to { sendFireTvControlKey(FireTvRemoteKey.VOLUME_DOWN) },
                                         "Mudo" to { sendFireTvControlKey(FireTvRemoteKey.MUTE) },
                                         "Vol +" to { sendFireTvControlKey(FireTvRemoteKey.VOLUME_UP) }
-                                    ), !fireTvKeyBusy)
+                                    ), activeFireTvConnection?.isConnected == true)
                                     RemoteButtonRow(listOf(
                                         "Canal −" to { sendFireTvKey(FireTvRemoteKey.CHANNEL_DOWN) },
                                         "Info" to { sendFireTvKey(FireTvRemoteKey.INFO) },
                                         "Canal +" to { sendFireTvKey(FireTvRemoteKey.CHANNEL_UP) }
-                                    ), !fireTvKeyBusy)
+                                    ), activeFireTvConnection?.isConnected == true)
                                     TextButton(onClick = { pendingForgetFireTvIdentity = true }, enabled = !fireTvBusy && !fireTvKeyBusy) { Text("Esquecer identidade ADB") }
                                 }
                                 "android" -> {
