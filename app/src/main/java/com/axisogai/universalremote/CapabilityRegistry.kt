@@ -21,7 +21,7 @@ data class DeviceCapabilitySummary(
 object CapabilityRegistry {
     fun describe(device: DiscoveredDevice, assessment: DeviceAssessment): DeviceCapabilitySummary {
         val signature = "${device.serviceType} ${device.dialDescription?.manufacturer.orEmpty()} ${device.dialDescription?.friendlyName.orEmpty()} ${device.dialDescription?.modelName.orEmpty()} ${device.dialDescription?.modelNumber.orEmpty()}".lowercase()
-        return when {
+        return when {\n            "_samsungmsf._tcp" in signature || ("samsung" in signature && "tizen" in signature) ->\n                DeviceCapabilitySummary(\n                    CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,\n                    listOf("Controle remoto Samsung Tizen por WebSocket", "Volume, mudo, navegação e energia por teclas remotas", "Token de autorização salvo criptografado no Android Keystore"),\n                    listOf("TV Samsung e celular na mesma rede local", "Autorizar o app uma única vez no aviso exibido pela TV"),\n                    listOf("Autorização e controle ainda precisam de validação física na QN55Q70RAG", "Ligar a TV em standby depende de Wake-on-LAN e de a rede informar o endereço MAC", "Canal legado WebSocket da Samsung usa rede local sem TLS; não usar em Wi-Fi público")\n                )\n
             "roku:ecp" in signature || "urn:roku-com:device:player" in signature ->
                 DeviceCapabilitySummary(
                     CapabilityStage.CONTROL_IMPLEMENTED_UNVERIFIED,
